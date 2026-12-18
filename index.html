@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Alee Clubs</title>
-<meta name="claude:search" content="App de anotações para mesa de poker. Registra cada jogador com horário de início, fichas pegas, recompras, assinatura desenhada na tela e fichas finais, e calcula na hora se está no lucro ou devendo. Visual de mesa de feltro verde com detalhes dourados, parecido com uma comanda ou planilha de clube de poker.">
+<meta name="claude:search" content="App de anotações para mesa de poker. Registra cada jogador com horário de início, fichas pegas, recompras, consumo de bebidas, assinatura desenhada na tela e fichas finais, e calcula na hora se está no lucro ou devendo. Tem abas para o caixa da casa (rake, capilé e jackpot) e o estoque de bebidas. Visual de mesa de feltro verde com detalhes dourados, parecido com uma comanda ou planilha de clube de poker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -62,8 +62,23 @@ h1 b{color:var(--gold);font-weight:700}
    <div class="stat l"><small>Total devendo</small><div class="num" id="sL">0</div></div>
   </div>
   <div class="bal" id="bal"></div>
+  <div class="bal2" id="bal2"></div>
  </div>
 </header>
+
+<style>
+.tabs{position:sticky;top:0;z-index:5;background:var(--felt);border-bottom:1px solid rgba(255,255,255,.12)}
+.tabs .wrap{display:flex;gap:6px;padding-block:8px}
+.tabs button{flex:1;background:transparent;color:#cfe3d9;border:1.5px solid rgba(255,255,255,.18);font-size:15px}
+.tabs button[aria-selected=true]{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
+.tab[hidden]{display:none}
+.bal2{margin-top:4px;font-size:14px;color:var(--gold);font-weight:600}
+</style>
+<nav class="tabs" aria-label="Seções"><div class="wrap" role="tablist">
+ <button type="button" role="tab" data-tab="jog" aria-selected="true">Jogadores</button>
+ <button type="button" role="tab" data-tab="casa" aria-selected="false">Casa</button>
+ <button type="button" role="tab" data-tab="est" aria-selected="false">Estoque</button>
+</div></nav>
 
 <style>
 .add{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:18px 0;display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end}
@@ -73,6 +88,7 @@ h1 b{color:var(--gold);font-weight:700}
 @media(max-width:700px){.add{grid-template-columns:1fr 1fr}.add .n{grid-column:1/-1}.add button{grid-column:1/-1}}
 </style>
 <main class="wrap">
+<div class="tab" id="t-jog">
  <form class="add" id="addForm">
   <label class="n">Nome do jogador<input id="nName" placeholder="Ex.: Carlos" autocomplete="off" required></label>
   <label>Início<input id="nTime" type="time"></label>
@@ -114,6 +130,66 @@ h1 b{color:var(--gold);font-weight:700}
 .note{font-size:13px;color:var(--mute);margin-top:-28px;margin-bottom:40px}
 </style>
  <section id="list" aria-live="polite"></section>
+</div>
+
+<style>
+.sec-h{margin:20px 0 4px;font-size:28px;line-height:1.1}
+.sec-p{margin:0 0 14px;color:var(--mute);font-size:14px}
+.hsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.hsum div{background:var(--felt);color:#fff;border-radius:14px;padding:12px 14px}
+.hsum small{display:block;color:#bfd6cb;font-size:13px}
+.hsum .num{font-size:30px;line-height:1.1;color:var(--gold)}
+.hc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.hc-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.hc-h h2{margin:0;font-size:22px}
+.hc-h .num{font-size:26px}
+.hc-in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}
+.hc-in.j{grid-template-columns:minmax(0,1fr) auto auto}
+.qa{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.qa button{min-height:38px;padding:4px 12px;font-size:14px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:999px}
+.log{margin:10px 0 0;padding:0;list-style:none;font-size:14px;max-height:180px;overflow:auto}
+.log li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.log li span:first-child{color:var(--mute)}
+.log .neg{color:var(--loss)}
+.log button{min-height:32px;width:32px;padding:0;background:transparent;color:var(--loss);border:1px solid var(--line)}
+.pay{background:transparent;color:var(--loss);border:1.5px solid var(--loss)}
+</style>
+<div class="tab" id="t-casa" hidden>
+ <h2 class="sec-h">Caixa da casa</h2>
+ <p class="sec-p">Lance cada valor recolhido. Lucro da casa = rake + capilé. O jackpot é um fundo separado e passa para a próxima sessão.</p>
+ <div class="hsum">
+  <div><small>Lucro da casa</small><div class="num" id="hLucro">0</div></div>
+  <div><small>Fundo do jackpot</small><div class="num" id="hJack">0</div></div>
+ </div>
+ <div id="houseCards"></div>
+</div>
+
+<style>
+.st-add{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:12px}
+.st-add label{font-size:13px;color:var(--mute);font-weight:600;display:grid;gap:4px}
+.st{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--win);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.st.low{border-left-color:var(--gold)}.st.out{border-left-color:var(--loss)}
+.st-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.st-h h3{margin:0;font-size:20px;font-family:Oswald,sans-serif}
+.st-h .num{font-size:28px;line-height:1}
+.st.low .st-h .num{color:#b8860b}.st.out .st-h .num{color:var(--loss)}
+.st-b{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px;font-size:14px;color:var(--mute)}
+.st-b .qty{flex:none}
+.st-b .grow{order:3;flex-basis:100%}
+.st-b .x{margin-left:auto}
+@media(max-width:600px){.st-add{grid-template-columns:1fr 1fr}.st-add .n{grid-column:1/-1}}
+</style>
+<div class="tab" id="t-est" hidden>
+ <h2 class="sec-h">Estoque de bebidas</h2>
+ <p class="sec-p">Cadastre o que tem na geladeira. O consumo lançado nos jogadores desconta daqui na hora.</p>
+ <form class="st-add" id="stForm">
+  <label class="n">Bebida<input id="stName" list="drinks" placeholder="Ex.: Cerveja lata" autocomplete="off" required></label>
+  <label>Quantidade<input id="stQty" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+  <button class="gold" type="submit">+ Adicionar</button>
+ </form>
+ <div id="stList"></div>
+</div>
+
  <div class="foot">
   <button class="gold" id="copyBtn" type="button">Copiar resumo</button>
   <button class="ghost" id="newBtn" type="button">Nova sessão</button>
@@ -163,7 +239,13 @@ const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?
 
 let S={date:today(),players:[]};
 const DRINKS=['Cerveja','Refrigerante','Água','Energético'];
-document.body.insertAdjacentHTML('beforeend','<datalist id="drinks">'+DRINKS.concat(['Suco','Dose','Café','Lanche']).map(d=>`<option value="${d}">`).join('')+'</datalist>');
+const HOUSE=[{k:'rake',t:'Rake',q:[5,10,20]},{k:'cap',t:'Capilé',q:[10,20,50]},{k:'jack',t:'Jackpot',q:[2,5,10]}];
+document.body.insertAdjacentHTML('beforeend','<datalist id="drinks"></datalist>');
+const key=n=>String(n||'').trim().toLowerCase();
+function fix(){S.players=S.players||[];S.house=S.house||{};HOUSE.forEach(h=>S.house[h.k]=S.house[h.k]||[]);S.stock=S.stock||[];S.tab=S.tab||'jog'}
+const hsum=k=>S.house[k].reduce((a,e)=>a+num(e.v),0);
+const used=n=>S.players.reduce((a,p)=>a+(p.cons||[]).filter(c=>key(c.n)===key(n)).reduce((b,c)=>b+num(c.q),0),0);
+const quickList=()=>S.stock.length?S.stock.map(x=>x.n):DRINKS;
 
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(d){
@@ -174,7 +256,12 @@ const totalIn=p=>p.buys.reduce((a,b)=>a+b,0);
 const result=p=>p.final===''||p.final==null?null:num(p.final)-totalIn(p);
 
 function render(){
+ fix();
  $('sessDate').value=S.date||today();
+ document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
+ ['jog','casa','est'].forEach(t=>$('t-'+t).hidden=t!==S.tab);
+ $('drinks').innerHTML=[...new Set(quickList().concat(DRINKS,['Suco','Dose','Café','Lanche']))].map(d=>`<option value="${esc(d)}">`).join('');
+ renderHouse();renderStock();
  const L=$('list');
  if(!S.players.length){L.innerHTML='<div class="empty">Nenhum jogador ainda. Adicione o primeiro acima.</div>'}
  else L.innerHTML=S.players.map(p=>{
@@ -196,7 +283,7 @@ function render(){
      <div class="qty"><button type="button" data-a="qm" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="0" data-c="q" value="${esc(c.q)}" aria-label="Quantidade"><button type="button" data-a="qp" aria-label="Mais">+</button></div>
      <button type="button" class="x" data-a="cdel" aria-label="Remover item">×</button>
     </div>`).join('')}
-    <div class="quick">${DRINKS.map(d=>`<button type="button" data-a="quick" data-d="${d}">+ ${d}</button>`).join('')}<button type="button" class="other" data-a="cadd">+ Outro</button></div>
+    <div class="quick">${quickList().map(d=>`<button type="button" data-a="quick" data-d="${esc(d)}">+ ${esc(d)}</button>`).join('')}<button type="button" class="other" data-a="cadd">+ Outro</button></div>
    </div>
    <div class="sig">
     <div class="box" role="button" tabindex="0" data-a="sign">${p.sig?`<img alt="Assinatura de ${esc(p.name)}" src="${p.sig}">`:'Toque para assinar'}</div>
@@ -210,6 +297,26 @@ function render(){
  $('sW').textContent=fmt(w);$('sL').textContent=fmt(l);
  const all=S.players.length&&done===S.players.length,diff=fin-ins;
  $('bal').textContent=!S.players.length?'':all?(Math.abs(diff)<.005?'✓ Mesa fechada: fichas batem certinho.':`Atenção: diferença de R$ ${fmt(diff)} entre fichas finais e fichas pegas.`):`${done} de ${S.players.length} já fecharam as fichas.`;
+ $('bal2').textContent=`Casa: R$ ${fmt(hsum('rake')+hsum('cap'))} · Jackpot: R$ ${fmt(hsum('jack'))}`;
+}
+
+const hm=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
+function renderHouse(){
+ $('hLucro').textContent='R$ '+fmt(hsum('rake')+hsum('cap'));
+ $('hJack').textContent='R$ '+fmt(hsum('jack'));
+ $('houseCards').innerHTML=HOUSE.map(h=>{const L=S.house[h.k];return `<section class="hc" data-h="${h.k}">
+  <div class="hc-h"><h2>${h.t}</h2><span class="num">R$ ${fmt(hsum(h.k))}</span></div>
+  <div class="hc-in${h.k==='jack'?' j':''}"><input type="number" inputmode="decimal" step="any" min="0" placeholder="Valor (R$)" aria-label="Valor ${h.t}" id="hv-${h.k}"><button type="button" class="gold" data-ha="add">Lançar</button>${h.k==='jack'?'<button type="button" class="pay" data-ha="pay">Pagar</button>':''}</div>
+  <div class="qa">${h.q.map(v=>`<button type="button" data-ha="q" data-v="${v}">+ ${v}</button>`).join('')}</div>
+  ${L.length?`<ul class="log">${L.map((e,i)=>({e,i})).reverse().map(({e,i})=>`<li><span>${e.t?hm(e.t):''}${e.note?' · '+esc(e.note):''}</span><span class="${e.v<0?'neg':''}">${e.v<0?'− ':'+ '}R$ ${fmt(Math.abs(e.v))}</span><button type="button" data-ha="del" data-i="${i}" aria-label="Apagar lançamento">×</button></li>`).join('')}</ul>`:''}
+ </section>`}).join('');
+}
+function renderStock(){
+ $('stList').innerHTML=S.stock.length?S.stock.map((x,i)=>{const u=used(x.n),av=num(x.q)-u,cls=av<=0?'out':av<=3?'low':'';
+  return `<article class="st ${cls}" data-s="${i}">
+   <div class="st-h"><h3>${esc(x.n)}</h3><span class="num">${fmt(av)}</span></div>
+   <div class="st-b"><span>Estoque</span><div class="qty"><button type="button" data-sa="m" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="0" data-sq value="${esc(x.q)}" aria-label="Estoque de ${esc(x.n)}"><button type="button" data-sa="p" aria-label="Mais">+</button></div><span class="grow">Consumido hoje: <b>${fmt(u)}</b> · ${av<=0?'<b style="color:var(--loss)">Acabou</b>':av<=3?'<b>Acabando</b>':'Disponível'}</span><button type="button" class="x ghost" data-sa="del" aria-label="Remover ${esc(x.n)}" style="width:44px;padding:0;color:var(--loss)">×</button></div>
+  </article>`}).join(''):'<div class="empty">Nenhuma bebida no estoque ainda.</div>';
 }
 
 function ask(text,yes){$('askText').textContent=text;$('askModal').classList.add('on');$('askYes').onclick=()=>{$('askModal').classList.remove('on');yes()}}
@@ -274,10 +381,40 @@ $('copyBtn').addEventListener('click',async()=>{
  const tot={};S.players.forEach(p=>(p.cons||[]).forEach(c=>{const n=c.n.trim();if(n&&num(c.q)>0)tot[n]=(tot[n]||0)+num(c.q)}));
  if(Object.keys(tot).length)lines.push('','Consumo total: '+Object.entries(tot).map(([n,q])=>`${q}x ${n}`).join(', '));
  lines.push('',`Total pego: R$ ${$('sIn').textContent} | Lucro: R$ ${$('sW').textContent} | Devendo: R$ ${$('sL').textContent}`);
+ lines.push('',`CASA — Rake: R$ ${fmt(hsum('rake'))} | Capilé: R$ ${fmt(hsum('cap'))} | Lucro da casa: R$ ${fmt(hsum('rake')+hsum('cap'))}`,`Jackpot (fundo): R$ ${fmt(hsum('jack'))}`);
+ if(S.stock.length)lines.push('','ESTOQUE — '+S.stock.map(x=>`${x.n}: ${fmt(num(x.q)-used(x.n))}`).join(' | '));
  const b=$('copyBtn');try{await navigator.clipboard.writeText(lines.join('\n'));b.textContent='Copiado ✓'}catch(e){b.textContent='Não foi possível copiar'}
  setTimeout(()=>b.textContent='Copiar resumo',1800);
 });
-$('newBtn').addEventListener('click',()=>ask('Começar nova sessão? Os jogadores atuais serão apagados.',()=>{S={date:today(),players:[]};save();render()}));
+$('newBtn').addEventListener('click',()=>ask('Começar nova sessão? Jogadores, rake e capilé serão zerados. O jackpot continua e o estoque desconta o que foi consumido.',()=>{
+ fix();const j=hsum('jack');
+ const stock=S.stock.map(x=>({n:x.n,q:Math.max(0,num(x.q)-used(x.n))}));
+ S={date:today(),players:[],house:{rake:[],cap:[],jack:j?[{v:j,t:Date.now(),note:'saldo anterior'}]:[]},stock,tab:S.tab};save();render()}));
+
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;save();render();scrollTo({top:0})});
+
+$('houseCards').addEventListener('click',e=>{
+ const b=e.target.closest('[data-ha]');if(!b)return;const k=b.closest('[data-h]').dataset.h,L=S.house[k],a=b.dataset.ha;
+ if(a==='q')L.push({v:num(b.dataset.v),t:Date.now()});
+ if(a==='add'||a==='pay'){const v=num($('hv-'+k).value);if(!v)return $('hv-'+k).focus();L.push({v:a==='pay'?-Math.abs(v):Math.abs(v),t:Date.now(),note:a==='pay'?'pago':''})}
+ if(a==='del'){const i=+b.dataset.i;return ask('Apagar este lançamento?',()=>{L.splice(i,1);save();render()})}
+ save();render();
+});
+$('houseCards').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id?.startsWith('hv-')){e.preventDefault();e.target.closest('.hc').querySelector('[data-ha=add]').click()}});
+
+$('stForm').addEventListener('submit',e=>{
+ e.preventDefault();const n=$('stName').value.trim();if(!n)return;const q=num($('stQty').value);
+ const f=S.stock.find(x=>key(x.n)===key(n));f?f.q=num(f.q)+q:S.stock.push({n,q});
+ $('stName').value='';$('stQty').value='';save();render();
+});
+$('stList').addEventListener('click',e=>{
+ const b=e.target.closest('[data-sa]');if(!b)return;const x=S.stock[+b.closest('[data-s]').dataset.s];if(!x)return;
+ if(b.dataset.sa==='p')x.q=num(x.q)+1;
+ if(b.dataset.sa==='m')x.q=Math.max(0,num(x.q)-1);
+ if(b.dataset.sa==='del')return ask(`Remover ${x.n} do estoque?`,()=>{S.stock=S.stock.filter(y=>y!==x);save();render()});
+ save();render();
+});
+$('stList').addEventListener('change',e=>{if(!('sq' in e.target.dataset))return;const x=S.stock[+e.target.closest('[data-s]').dataset.s];if(!x)return;x.q=Math.max(0,num(e.target.value));save();render()});
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const start=d=>{load(d);render()};
