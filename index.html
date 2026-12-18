@@ -98,6 +98,17 @@ h1 b{color:var(--gold);font-weight:700}
 .del{background:transparent;color:var(--loss);border:1.5px solid var(--line)}
 .empty{text-align:center;color:var(--mute);padding:30px 10px;border:2px dashed var(--line);border-radius:16px}
 @media(max-width:700px){.grid{grid-template-columns:1fr 1fr}}
+.cons{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.cons h3{margin:0 0 8px;font-size:14px;color:var(--mute);font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.ci{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;margin-bottom:6px}
+.qty{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.qty input{width:40px;border:0;border-radius:0;text-align:center;padding:8px 2px;-moz-appearance:textfield}
+.qty input::-webkit-inner-spin-button{display:none}
+.qty button{min-height:44px;width:36px;padding:0;background:var(--bg);color:var(--ink);border-radius:0;font-size:20px}
+.ci .x{width:44px;padding:0;background:transparent;color:var(--loss);border:1.5px solid var(--line);font-size:18px}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.quick button{min-height:38px;padding:4px 12px;font-size:14px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;font-weight:600}
+.quick .other{border-style:dashed}
 .foot{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 40px}
 .foot button{flex:1 1 160px}
 .note{font-size:13px;color:var(--mute);margin-top:-28px;margin-bottom:40px}
@@ -151,6 +162,8 @@ const fmt=n=>(Math.round(n*100)/100).toLocaleString('pt-BR',{maximumFractionDigi
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
 
 let S={date:today(),players:[]};
+const DRINKS=['Cerveja','Refrigerante','Água','Energético'];
+document.body.insertAdjacentHTML('beforeend','<datalist id="drinks">'+DRINKS.concat(['Suco','Dose','Café','Lanche']).map(d=>`<option value="${d}">`).join('')+'</datalist>');
 
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(d){
@@ -176,6 +189,15 @@ function render(){
     <label>Saída<input type="time" data-f="end" value="${esc(p.end||'')}"></label>
    </div>
    <div class="rb">${p.buys.length>1?`Recompras: ${p.buys.slice(1).map(fmt).join(' + ')} <button type="button" class="ghost" data-a="undo" style="min-height:32px;padding:2px 8px;font-size:13px">desfazer</button> · `:''}Total pego: <b>R$ ${fmt(totalIn(p))}</b></div>
+   <div class="cons">
+    <h3><span>Consumo</span><span>${(p.cons||[]).reduce((a,c)=>a+num(c.q),0)} itens</span></h3>
+    ${(p.cons||[]).map((c,i)=>`<div class="ci" data-i="${i}">
+     <input list="drinks" data-c="n" value="${esc(c.n)}" placeholder="Bebida" aria-label="Bebida">
+     <div class="qty"><button type="button" data-a="qm" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="0" data-c="q" value="${esc(c.q)}" aria-label="Quantidade"><button type="button" data-a="qp" aria-label="Mais">+</button></div>
+     <button type="button" class="x" data-a="cdel" aria-label="Remover item">×</button>
+    </div>`).join('')}
+    <div class="quick">${DRINKS.map(d=>`<button type="button" data-a="quick" data-d="${d}">+ ${d}</button>`).join('')}<button type="button" class="other" data-a="cadd">+ Outro</button></div>
+   </div>
    <div class="sig">
     <div class="box" role="button" tabindex="0" data-a="sign">${p.sig?`<img alt="Assinatura de ${esc(p.name)}" src="${p.sig}">`:'Toque para assinar'}</div>
     <button type="button" class="del" data-a="del">Remover</button>
@@ -197,7 +219,7 @@ $('nTime').value=nowT();
 $('addForm').addEventListener('submit',e=>{
  e.preventDefault();
  const name=$('nName').value.trim();if(!name)return;
- S.players.push({id:Date.now().toString(36),name,start:$('nTime').value||nowT(),buys:[num($('nIn').value)],final:'',end:'',sig:''});
+ S.players.push({id:Date.now().toString(36),name,start:$('nTime').value||nowT(),buys:[num($('nIn').value)],final:'',end:'',sig:'',cons:[]});
  $('nName').value='';$('nIn').value='';$('nTime').value=nowT();
  save();render();$('nName').focus();
 });
@@ -217,6 +239,19 @@ $('list').addEventListener('click',e=>{
  if(act==='undo'){p.buys.pop();save();render()}
  if(act==='del')ask(`Remover ${p.name}?`,()=>{S.players=S.players.filter(x=>x!==p);save();render()});
  if(act==='sign')openSig(p);
+ p.cons=p.cons||[];
+ const ci=a.closest('.ci'),it=ci&&p.cons[+ci.dataset.i];
+ if(act==='quick'){const d=a.dataset.d,f=p.cons.find(c=>c.n.trim().toLowerCase()===d.toLowerCase());f?f.q=num(f.q)+1:p.cons.push({n:d,q:1});save();render()}
+ if(act==='cadd'){p.cons.push({n:'',q:1});save();render();const rows=document.querySelectorAll(`[data-id="${p.id}"] .ci input[data-c="n"]`);rows[rows.length-1]?.focus()}
+ if(act==='qp'&&it){it.q=num(it.q)+1;save();render()}
+ if(act==='qm'&&it){it.q=Math.max(0,num(it.q)-1);save();render()}
+ if(act==='cdel'&&it){p.cons.splice(+ci.dataset.i,1);save();render()}
+});
+$('list').addEventListener('input',e=>{
+ const c=e.target.dataset.c;if(!c)return;const p=byEl(e.target),ci=e.target.closest('.ci');if(!p||!ci)return;
+ const it=p.cons[+ci.dataset.i];if(!it)return;
+ it[c]=c==='q'?Math.max(0,num(e.target.value)):e.target.value;save();
+ const h=e.target.closest('.cons').querySelector('h3 span:last-child');h.textContent=p.cons.reduce((a,x)=>a+num(x.q),0)+' itens';
 });
 $('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.a==='sign')openSig(byEl(e.target))});
 
@@ -235,7 +270,9 @@ $('sigSave').onclick=()=>{if(cur){cur.sig=dirty?cv.toDataURL('image/png'):''}$('
 $('copyBtn').addEventListener('click',async()=>{
  const [y,m,d]=(S.date||today()).split('-');
  const lines=[`ALEE CLUBS — ${d}/${m}/${y}`,''];
- S.players.forEach(p=>{const r=result(p);lines.push(`${p.name} | início ${p.start}${p.end?' | saída '+p.end:''} | pegou R$ ${fmt(totalIn(p))} | finais ${p.final===''?'-':'R$ '+fmt(num(p.final))} | ${r==null?'em jogo':r>0?'LUCRO R$ '+fmt(r):r<0?'DEVENDO R$ '+fmt(-r):'zerado'}${p.sig?' | assinado':''}`)});
+ S.players.forEach(p=>{const r=result(p);lines.push(`${p.name} | início ${p.start}${p.end?' | saída '+p.end:''} | pegou R$ ${fmt(totalIn(p))} | finais ${p.final===''?'-':'R$ '+fmt(num(p.final))} | ${r==null?'em jogo':r>0?'LUCRO R$ '+fmt(r):r<0?'DEVENDO R$ '+fmt(-r):'zerado'}${p.sig?' | assinado':''}`);const cs=(p.cons||[]).filter(c=>c.n.trim()&&num(c.q)>0);if(cs.length)lines.push('   Consumo: '+cs.map(c=>`${num(c.q)}x ${c.n.trim()}`).join(', '))});
+ const tot={};S.players.forEach(p=>(p.cons||[]).forEach(c=>{const n=c.n.trim();if(n&&num(c.q)>0)tot[n]=(tot[n]||0)+num(c.q)}));
+ if(Object.keys(tot).length)lines.push('','Consumo total: '+Object.entries(tot).map(([n,q])=>`${q}x ${n}`).join(', '));
  lines.push('',`Total pego: R$ ${$('sIn').textContent} | Lucro: R$ ${$('sW').textContent} | Devendo: R$ ${$('sL').textContent}`);
  const b=$('copyBtn');try{await navigator.clipboard.writeText(lines.join('\n'));b.textContent='Copiado ✓'}catch(e){b.textContent='Não foi possível copiar'}
  setTimeout(()=>b.textContent='Copiar resumo',1800);
