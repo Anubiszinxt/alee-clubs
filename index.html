@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Alee Clubs">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Alee Clubs</title>
+<meta name="claude:search" content="App de anotações para mesa de poker. Registra cada jogador com horário de início, fichas pegas, recompras, assinatura desenhada na tela e fichas finais, e calcula na hora se está no lucro ou devendo. Visual de mesa de feltro verde com detalhes dourados, parecido com uma comanda ou planilha de clube de poker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efe4,#071f17);--felt:#0b3d2e;--felt2:#0f4d3a;--card:light-dark(#fff,#0d2b21);--ink:light-dark(#10231c,#eef3ef);--mute:light-dark(#5b6b64,#9fb3aa);--line:light-dark(#ddd6c4,#1d4436);--gold:#e7b84a;--win:light-dark(#0f7a4a,#3ddc8c);--loss:light-dark(#c62834,#ff6b74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Oswald,Impact,sans-serif}
+button,input{font:inherit}
+input{font-size:16px;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{min-height:44px;border:0;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:max(22px,env(safe-area-inset-top))!important;background:radial-gradient(120% 140% at 50% 0%,var(--felt2),var(--felt) 60%,#062419);color:#fff;padding:22px 0 26px;border-bottom:4px solid var(--gold)}
+header .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chip{width:46px;height:46px;border-radius:50%;background:repeating-conic-gradient(#d6323a 0 30deg,#fff 30deg 60deg);display:grid;place-items:center;flex:none}
+.chip::after{content:"";width:30px;height:30px;border-radius:50%;background:#d6323a;border:2px dashed #fff}
+h1{margin:0;font-size:clamp(32px,7vw,48px);line-height:1.05;letter-spacing:.5px}
+h1 b{color:var(--gold);font-weight:700}
+.sess{margin-left:auto;display:flex;gap:8px;align-items:center}
+.sess input{width:auto;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.stat{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px}
+.stat small{display:block;color:#bfd6cb;font-size:13px}
+.stat .num{font-size:26px;line-height:1.1}
+.stat.w .num{color:#5df0a4}.stat.l .num{color:#ff8a92}
+.bal{margin-top:10px;font-size:14px;color:#d6e6de}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div class="chip" aria-hidden="true"></div>
+   <h1>Alee <b>Clubs</b></h1>
+   <div class="sess"><input id="sessDate" type="date" aria-label="Data da sessão"></div>
+  </div>
+  <div class="stats">
+   <div class="stat"><small>Jogadores</small><div class="num" id="sPl">0</div></div>
+   <div class="stat"><small>Fichas pegas</small><div class="num" id="sIn">0</div></div>
+   <div class="stat w"><small>Total no lucro</small><div class="num" id="sW">0</div></div>
+   <div class="stat l"><small>Total devendo</small><div class="num" id="sL">0</div></div>
+  </div>
+  <div class="bal" id="bal"></div>
+ </div>
+</header>
+
+<style>
+.add{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:18px 0;display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end}
+.add label{font-size:13px;color:var(--mute);font-weight:600;display:grid;gap:4px}
+.gold{background:var(--gold);color:#2a1d00}
+.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+@media(max-width:700px){.add{grid-template-columns:1fr 1fr}.add .n{grid-column:1/-1}.add button{grid-column:1/-1}}
+</style>
+<main class="wrap">
+ <form class="add" id="addForm">
+  <label class="n">Nome do jogador<input id="nName" placeholder="Ex.: Carlos" autocomplete="off" required></label>
+  <label>Início<input id="nTime" type="time"></label>
+  <label>Fichas pegas (R$)<input id="nIn" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+  <button class="gold" type="submit">+ Adicionar</button>
+ </form>
+
+<style>
+#list{display:grid;gap:14px}
+.p{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:16px;padding:14px}
+.p.win{border-left-color:var(--win)}.p.loss{border-left-color:var(--loss)}
+.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ph h2{margin:0;font-size:24px;line-height:1.1;flex:1}
+.res{font-family:Oswald,sans-serif;font-size:20px;padding:4px 12px;border-radius:999px;background:var(--bg)}
+.win .res{color:var(--win)}.loss .res{color:var(--loss)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.grid label{font-size:13px;color:var(--mute);font-weight:600;display:grid;gap:4px}
+.inrow{display:flex;gap:6px}.inrow button{flex:none;padding:8px 10px}
+.sig{margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sig .box{height:64px;flex:1 1 200px;border:1.5px dashed var(--line);border-radius:10px;display:grid;place-items:center;color:var(--mute);font-size:14px;background:#fff;cursor:pointer;overflow:hidden}
+.sig .box img{max-height:60px;max-width:100%}
+.rb{font-size:13px;color:var(--mute);margin-top:6px}
+.del{background:transparent;color:var(--loss);border:1.5px solid var(--line)}
+.empty{text-align:center;color:var(--mute);padding:30px 10px;border:2px dashed var(--line);border-radius:16px}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}}
+.foot{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 40px}
+.foot button{flex:1 1 160px}
+.note{font-size:13px;color:var(--mute);margin-top:-28px;margin-bottom:40px}
+</style>
+ <section id="list" aria-live="polite"></section>
+ <div class="foot">
+  <button class="gold" id="copyBtn" type="button">Copiar resumo</button>
+  <button class="ghost" id="newBtn" type="button">Nova sessão</button>
+ </div>
+ <p class="note">Resultado = fichas finais − fichas pegas. Positivo é lucro, negativo é devendo. Os dados ficam salvos neste aparelho.</p>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px;z-index:10}
+.modal.on{display:grid}
+.mb{background:var(--card);border-radius:16px;padding:16px;width:min(560px,100%)}
+.mb h2{margin:0 0 8px;font-size:22px}
+canvas{width:100%;height:220px;background:#fff;border:1.5px solid var(--line);border-radius:12px;touch-action:none;display:block}
+.mbtn{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.mbtn button{flex:1}
+</style>
+<div class="modal" id="sigModal" role="dialog" aria-modal="true" aria-labelledby="sigTitle">
+ <div class="mb">
+  <h2 id="sigTitle">Assinatura</h2>
+  <canvas id="pad"></canvas>
+  <div class="mbtn">
+   <button class="ghost" id="sigClear" type="button">Limpar</button>
+   <button class="ghost" id="sigCancel" type="button">Cancelar</button>
+   <button class="gold" id="sigSave" type="button">Salvar</button>
+  </div>
+ </div>
+</div>
+<div class="modal" id="askModal" role="dialog" aria-modal="true">
+ <div class="mb">
+  <h2 id="askText">Tem certeza?</h2>
+  <div class="mbtn">
+   <button class="ghost" id="askNo" type="button">Cancelar</button>
+   <button class="gold" id="askYes" type="button">Confirmar</button>
+  </div>
+ </div>
+</div>
+
+<script>
+{
+const KEY='aleeClubs.v1';
+const $=id=>document.getElementById(id);
+const pad2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+const nowT=()=>{const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes())};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+
+let S={date:today(),players:[]};
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(d){
+ if(d&&d.players){S=d;return}
+ try{const r=localStorage.getItem(KEY);if(r){const x=JSON.parse(r);if(x&&x.players)S=x}}catch(e){}
+}
+const totalIn=p=>p.buys.reduce((a,b)=>a+b,0);
+const result=p=>p.final===''||p.final==null?null:num(p.final)-totalIn(p);
+
+function render(){
+ $('sessDate').value=S.date||today();
+ const L=$('list');
+ if(!S.players.length){L.innerHTML='<div class="empty">Nenhum jogador ainda. Adicione o primeiro acima.</div>'}
+ else L.innerHTML=S.players.map(p=>{
+  const r=result(p),cls=r==null?'':r>0?'win':r<0?'loss':'';
+  const lbl=r==null?'Em jogo':r>0?'Lucro R$ '+fmt(r):r<0?'Devendo R$ '+fmt(-r):'Zerado';
+  return `<article class="p ${cls}" data-id="${p.id}">
+   <div class="ph"><h2>${esc(p.name)}</h2><span class="res">${lbl}</span></div>
+   <div class="grid">
+    <label>Início<input type="time" data-f="start" value="${esc(p.start)}"></label>
+    <label>Fichas pegas (R$)<div class="inrow"><input type="number" inputmode="decimal" step="any" data-f="buy0" value="${p.buys[0]}"><button type="button" class="ghost" data-a="rebuy" aria-label="Recompra">+R</button></div></label>
+    <label>Fichas finais (R$)<input type="number" inputmode="decimal" step="any" data-f="final" placeholder="Ao sair" value="${esc(p.final)}"></label>
+    <label>Saída<input type="time" data-f="end" value="${esc(p.end||'')}"></label>
+   </div>
+   <div class="rb">${p.buys.length>1?`Recompras: ${p.buys.slice(1).map(fmt).join(' + ')} <button type="button" class="ghost" data-a="undo" style="min-height:32px;padding:2px 8px;font-size:13px">desfazer</button> · `:''}Total pego: <b>R$ ${fmt(totalIn(p))}</b></div>
+   <div class="sig">
+    <div class="box" role="button" tabindex="0" data-a="sign">${p.sig?`<img alt="Assinatura de ${esc(p.name)}" src="${p.sig}">`:'Toque para assinar'}</div>
+    <button type="button" class="del" data-a="del">Remover</button>
+   </div>
+  </article>`}).join('');
+ const ins=S.players.reduce((a,p)=>a+totalIn(p),0);
+ let w=0,l=0,fin=0,done=0;
+ S.players.forEach(p=>{const r=result(p);if(r!=null){done++;fin+=num(p.final);r>0?w+=r:l-=r}});
+ $('sPl').textContent=S.players.length;$('sIn').textContent=fmt(ins);
+ $('sW').textContent=fmt(w);$('sL').textContent=fmt(l);
+ const all=S.players.length&&done===S.players.length,diff=fin-ins;
+ $('bal').textContent=!S.players.length?'':all?(Math.abs(diff)<.005?'✓ Mesa fechada: fichas batem certinho.':`Atenção: diferença de R$ ${fmt(diff)} entre fichas finais e fichas pegas.`):`${done} de ${S.players.length} já fecharam as fichas.`;
+}
+
+function ask(text,yes){$('askText').textContent=text;$('askModal').classList.add('on');$('askYes').onclick=()=>{$('askModal').classList.remove('on');yes()}}
+$('askNo').onclick=()=>$('askModal').classList.remove('on');
+
+$('nTime').value=nowT();
+$('addForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const name=$('nName').value.trim();if(!name)return;
+ S.players.push({id:Date.now().toString(36),name,start:$('nTime').value||nowT(),buys:[num($('nIn').value)],final:'',end:'',sig:''});
+ $('nName').value='';$('nIn').value='';$('nTime').value=nowT();
+ save();render();$('nName').focus();
+});
+$('sessDate').addEventListener('change',e=>{S.date=e.target.value;save()});
+
+const byEl=el=>S.players.find(p=>p.id===el.closest('[data-id]')?.dataset.id);
+$('list').addEventListener('change',e=>{
+ const f=e.target.dataset.f,p=byEl(e.target);if(!f||!p)return;
+ if(f==='buy0')p.buys[0]=num(e.target.value);
+ else{p[f]=e.target.value;if(f==='final'&&e.target.value!==''&&!p.end)p.end=nowT()}
+ save();render();
+});
+$('list').addEventListener('click',e=>{
+ const a=e.target.closest('[data-a]');if(!a)return;const p=byEl(a);if(!p)return;
+ const act=a.dataset.a;
+ if(act==='rebuy'){p.buys.push(p.buys[0]||0);save();render()}
+ if(act==='undo'){p.buys.pop();save();render()}
+ if(act==='del')ask(`Remover ${p.name}?`,()=>{S.players=S.players.filter(x=>x!==p);save();render()});
+ if(act==='sign')openSig(p);
+});
+$('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.a==='sign')openSig(byEl(e.target))});
+
+/* assinatura */
+const cv=$('pad'),ctx=cv.getContext('2d');let cur=null,drawing=false,dirty=false;
+function sizePad(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#111'}
+function openSig(p){cur=p;dirty=false;$('sigTitle').textContent='Assinatura — '+p.name;$('sigModal').classList.add('on');sizePad();ctx.clearRect(0,0,cv.width,cv.height)}
+const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{drawing=true;dirty=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.1,y+.1);ctx.stroke()});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const[x,y]=pt(e);ctx.lineTo(x,y);ctx.stroke()});
+cv.addEventListener('pointerup',()=>drawing=false);cv.addEventListener('pointercancel',()=>drawing=false);
+$('sigClear').onclick=()=>{ctx.clearRect(0,0,cv.width,cv.height);dirty=false};
+$('sigCancel').onclick=()=>$('sigModal').classList.remove('on');
+$('sigSave').onclick=()=>{if(cur){cur.sig=dirty?cv.toDataURL('image/png'):''}$('sigModal').classList.remove('on');save();render()};
+
+$('copyBtn').addEventListener('click',async()=>{
+ const [y,m,d]=(S.date||today()).split('-');
+ const lines=[`ALEE CLUBS — ${d}/${m}/${y}`,''];
+ S.players.forEach(p=>{const r=result(p);lines.push(`${p.name} | início ${p.start}${p.end?' | saída '+p.end:''} | pegou R$ ${fmt(totalIn(p))} | finais ${p.final===''?'-':'R$ '+fmt(num(p.final))} | ${r==null?'em jogo':r>0?'LUCRO R$ '+fmt(r):r<0?'DEVENDO R$ '+fmt(-r):'zerado'}${p.sig?' | assinado':''}`)});
+ lines.push('',`Total pego: R$ ${$('sIn').textContent} | Lucro: R$ ${$('sW').textContent} | Devendo: R$ ${$('sL').textContent}`);
+ const b=$('copyBtn');try{await navigator.clipboard.writeText(lines.join('\n'));b.textContent='Copiado ✓'}catch(e){b.textContent='Não foi possível copiar'}
+ setTimeout(()=>b.textContent='Copiar resumo',1800);
+});
+$('newBtn').addEventListener('click',()=>ask('Começar nova sessão? Os jogadores atuais serão apagados.',()=>{S={date:today(),players:[]};save();render()}));
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const start=d=>{load(d);render()};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+}
+</script>
+</body>
+</html>
