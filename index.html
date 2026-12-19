@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Alee Clubs</title>
-<meta name="claude:search" content="App de anotações para mesa de poker. Registra cada jogador com horário de início, fichas pegas, cada compra de fichas com assinatura própria, consumo de bebidas, assinatura desenhada na tela e fichas finais, e calcula na hora se está no lucro ou devendo. Tem abas para o caixa da casa (rake, capilé e jackpot) e o estoque de bebidas. Visual de mesa de feltro verde com detalhes dourados, parecido com uma comanda ou planilha de clube de poker.">
+<meta name="claude:search" content="App de anotações para mesa de poker. Registra cada jogador com horário de início, fichas pegas, cada compra de fichas com assinatura própria, consumo de bebidas com preço, histórico das noites, exportação em PDF e Excel, assinatura desenhada na tela e fichas finais, e calcula na hora se está no lucro ou devendo. Tem abas para o caixa da casa (rake, capilé e jackpot) e o estoque de bebidas. Visual de mesa de feltro verde com detalhes dourados, parecido com uma comanda ou planilha de clube de poker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -69,7 +69,7 @@ h1 b{color:var(--gold);font-weight:700}
 <style>
 .tabs{position:sticky;top:0;z-index:5;background:var(--felt);border-bottom:1px solid rgba(255,255,255,.12)}
 .tabs .wrap{display:flex;gap:6px;padding-block:8px}
-.tabs button{flex:1;background:transparent;color:#cfe3d9;border:1.5px solid rgba(255,255,255,.18);font-size:15px}
+.tabs button{flex:1;background:transparent;color:#cfe3d9;border:1.5px solid rgba(255,255,255,.18);font-size:14px;padding:8px 4px}
 .tabs button[aria-selected=true]{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
 .tab[hidden]{display:none}
 .bal2{margin-top:4px;font-size:14px;color:var(--gold);font-weight:600}
@@ -78,6 +78,7 @@ h1 b{color:var(--gold);font-weight:700}
  <button type="button" role="tab" data-tab="jog" aria-selected="true">Jogadores</button>
  <button type="button" role="tab" data-tab="casa" aria-selected="false">Casa</button>
  <button type="button" role="tab" data-tab="est" aria-selected="false">Estoque</button>
+ <button type="button" role="tab" data-tab="hist" aria-selected="false">Histórico</button>
 </div></nav>
 
 <style>
@@ -129,7 +130,9 @@ h1 b{color:var(--gold);font-weight:700}
 @media(max-width:700px){.grid{grid-template-columns:1fr 1fr}}
 .cons{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
 .cons h3{margin:0 0 8px;font-size:14px;color:var(--mute);font-weight:700;display:flex;justify-content:space-between;gap:8px}
-.ci{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;margin-bottom:6px}
+.ci{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;margin-bottom:6px}
+.ci .cc{font-size:13px;font-weight:700;color:var(--loss);text-align:end;min-width:52px;line-height:1.2}
+.ci .cc.np{color:var(--mute);font-weight:400}
 .qty{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .qty input{width:40px;border:0;border-radius:0;text-align:center;padding:8px 2px;-moz-appearance:textfield}
 .qty input::-webkit-inner-spin-button{display:none}
@@ -140,7 +143,7 @@ h1 b{color:var(--gold);font-weight:700}
 .quick .other{border-style:dashed}
 .foot{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 40px}
 .foot button{flex:1 1 160px}
-.note{font-size:13px;color:var(--mute);margin-top:-28px;margin-bottom:40px}
+.note{font-size:13px;color:var(--mute);margin-top:4px;margin-bottom:40px}
 </style>
  <section id="list" aria-live="polite"></section>
 </div>
@@ -169,16 +172,16 @@ h1 b{color:var(--gold);font-weight:700}
 </style>
 <div class="tab" id="t-casa" hidden>
  <h2 class="sec-h">Caixa da casa</h2>
- <p class="sec-p">Lance cada valor recolhido. Lucro da casa = rake + capilé. O jackpot é um fundo separado e passa para a próxima sessão.</p>
+ <p class="sec-p">Lance cada valor recolhido. Lucro da casa = rake + capilé + bebidas vendidas. O jackpot é um fundo separado e passa para a próxima sessão.</p>
  <div class="hsum">
-  <div><small>Lucro da casa</small><div class="num" id="hLucro">0</div></div>
+  <div><small>Lucro da casa</small><div class="num" id="hLucro">0</div><small id="hBreak" style="margin-top:4px"></small></div>
   <div><small>Fundo do jackpot</small><div class="num" id="hJack">0</div></div>
  </div>
  <div id="houseCards"></div>
 </div>
 
 <style>
-.st-add{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:12px}
+.st-add{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:12px}
 .st-add label{font-size:13px;color:var(--mute);font-weight:600;display:grid;gap:4px}
 .st{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--win);border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .st.low{border-left-color:var(--gold)}.st.out{border-left-color:var(--loss)}
@@ -190,24 +193,62 @@ h1 b{color:var(--gold);font-weight:700}
 .st-b .qty{flex:none}
 .st-b .grow{order:3;flex-basis:100%}
 .st-b .x{margin-left:auto}
-@media(max-width:600px){.st-add{grid-template-columns:1fr 1fr}.st-add .n{grid-column:1/-1}}
+.st-b .pr{display:flex;align-items:center;gap:6px}.st-b .pr input{width:86px}
+@media(max-width:600px){.st-add{grid-template-columns:1fr 1fr}.st-add .n,.st-add button{grid-column:1/-1}}
 </style>
 <div class="tab" id="t-est" hidden>
  <h2 class="sec-h">Estoque de bebidas</h2>
- <p class="sec-p">Cadastre o que tem na geladeira. O consumo lançado nos jogadores desconta daqui na hora.</p>
+ <p class="sec-p">Cadastre o que tem na geladeira e o valor de cada uma. O consumo lançado nos jogadores tira daqui na hora e o valor é descontado do jogador.</p>
  <form class="st-add" id="stForm">
   <label class="n">Bebida<input id="stName" list="drinks" placeholder="Ex.: Cerveja lata" autocomplete="off" required></label>
   <label>Quantidade<input id="stQty" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+  <label>Valor (R$)<input id="stPrice" type="number" inputmode="decimal" step="any" min="0" placeholder="0,00"></label>
   <button class="gold" type="submit">+ Adicionar</button>
  </form>
  <div id="stList"></div>
 </div>
 
+<style>
+.hi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.hi-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.hi-h h3{margin:0;font-family:Oswald,sans-serif;font-size:20px}
+.hi p{margin:4px 0 8px;font-size:14px;color:var(--mute)}
+.hi .row{display:flex;gap:6px;flex-wrap:wrap}.hi .row button{flex:1 1 90px;min-height:40px;font-size:14px}
+.bk{background:var(--felt);color:#fff;border-radius:16px;padding:14px;margin:18px 0}
+.bk h3{margin:0 0 4px;font-family:Oswald,sans-serif;font-size:20px;color:var(--gold)}
+.bk p{margin:0 0 10px;font-size:14px;color:#cfe3d9}
+.bk .row{display:flex;gap:8px;flex-wrap:wrap}.bk .row>*{flex:1 1 150px}
+.bk label.file{display:flex;align-items:center;justify-content:center;min-height:44px;border:1.5px solid rgba(255,255,255,.3);border-radius:10px;font-weight:700;cursor:pointer}
+.bk label.file input{position:absolute;opacity:0;width:1px;height:1px}
+.saved{font-size:13px;color:var(--win);text-align:center;margin:-24px 0 0;font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#10231c;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:20;max-width:90vw;text-align:center;display:none}
+.toast.on{display:block}
+</style>
+<div class="tab" id="t-hist" hidden>
+ <h2 class="sec-h">Histórico das noites</h2>
+ <p class="sec-p">Toda vez que você encerra a noite, ela fica guardada aqui com jogadores, assinaturas, consumo e caixa. Dá pra baixar o PDF ou o Excel de qualquer noite.</p>
+ <div id="histList"></div>
+ <div class="bk">
+  <h3>Cópia de segurança</h3>
+  <p>Baixe um arquivo com tudo (noite atual, histórico, estoque e jackpot). Se trocar de celular ou limpar o navegador, é só restaurar.</p>
+  <div class="row">
+   <button class="gold" id="bkDown" type="button">Baixar backup</button>
+   <label class="file">Restaurar backup<input id="bkFile" type="file" accept=".json,application/json"></label>
+  </div>
+ </div>
+</div>
+
  <div class="foot">
   <button class="gold" id="copyBtn" type="button">Copiar resumo</button>
-  <button class="ghost" id="newBtn" type="button">Nova sessão</button>
+  <button class="ghost" id="newBtn" type="button">Encerrar noite</button>
  </div>
- <p class="note">Resultado = fichas finais − fichas pegas. Positivo é lucro, negativo é devendo. Os dados ficam salvos neste aparelho.</p>
+ <div class="foot" style="margin-top:-30px">
+  <button class="ghost" id="pdfBtn" type="button">Baixar PDF</button>
+  <button class="ghost" id="xlsBtn" type="button">Baixar Excel</button>
+ </div>
+ <p class="saved" id="savedMsg"></p>
+ <p class="note">Resultado = fichas finais − fichas pegas − consumo. Positivo é lucro, negativo é devendo.</p>
+ <div class="toast" id="toast" role="status"></div>
 </main>
 
 <style>
@@ -263,27 +304,48 @@ function fix(){S.players=S.players||[];S.players.forEach(p=>{p.buys=(p.buys||[])
 const hsum=k=>S.house[k].reduce((a,e)=>a+num(e.v),0);
 const used=n=>S.players.reduce((a,p)=>a+(p.cons||[]).filter(c=>key(c.n)===key(n)).reduce((b,c)=>b+num(c.q),0),0);
 const quickList=()=>S.stock.length?S.stock.map(x=>x.n):DRINKS;
+const priceOf=n=>{const x=S.stock.find(y=>key(y.n)===key(n));return x?num(x.p):0};
+const consCost=p=>(p.cons||[]).reduce((a,c)=>a+num(c.q)*priceOf(c.n),0);
+const bebidas=()=>S.players.reduce((a,p)=>a+consCost(p),0);
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function load(d){
- if(d&&d.players){S=d;return}
- try{const r=localStorage.getItem(KEY);if(r){const x=JSON.parse(r);if(x&&x.players)S=x}}catch(e){}
+/* armazenamento: localStorage + IndexedDB (cópia e histórico) */
+let dbP=null;
+function db(){return dbP||(dbP=new Promise((res,rej)=>{if(!self.indexedDB)return rej(new Error('sem idb'));const r=indexedDB.open('alee-clubs',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('hist'))d.createObjectStore('hist',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function idb(store,mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>res(q&&'result' in q?q.result:undefined);t.onerror=t.onabort=()=>rej(t.error)})}
+const idbPut=(st,v,k)=>idb(st,'readwrite',s=>k===undefined?s.put(v):s.put(v,k));
+const idbGet=(st,k)=>idb(st,'readonly',s=>s.get(k));
+const idbAll=st=>idb(st,'readonly',s=>s.getAll());
+const idbDel=(st,k)=>idb(st,'readwrite',s=>s.delete(k));
+let saveT=0,lastOk=0;
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ clearTimeout(saveT);saveT=setTimeout(()=>idbPut('kv',JSON.parse(JSON.stringify(S)),'cur').then(()=>{lastOk=Date.now();showSaved()}).catch(()=>{}),300);
 }
+function showSaved(){const m=$('savedMsg');if(m)m.textContent=lastOk?'✓ Salvo neste aparelho às '+hm(lastOk):''}
+async function load(d){
+ if(d&&d.players){S=d;return}
+ let got=null;
+ try{const r=localStorage.getItem(KEY);if(r){const x=JSON.parse(r);if(x&&x.players)got=x}}catch(e){}
+ if(!got){try{const x=await idbGet('kv','cur');if(x&&x.players)got=x}catch(e){}}
+ if(got)S=got;
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 const totalIn=p=>(p.buys||[]).reduce((a,b)=>a+(b&&typeof b==='object'?(b.x?0:num(b.v)):num(b)),0);
-const result=p=>p.final===''||p.final==null?null:num(p.final)-totalIn(p);
+const result=p=>p.final===''||p.final==null?null:num(p.final)-totalIn(p)-consCost(p);
 
 function render(){
  fix();
  $('sessDate').value=S.date||today();
  document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
- ['jog','casa','est'].forEach(t=>$('t-'+t).hidden=t!==S.tab);
+ ['jog','casa','est','hist'].forEach(t=>$('t-'+t).hidden=t!==S.tab);
+ if(S.tab==='hist')renderHist();
  $('drinks').innerHTML=[...new Set(quickList().concat(DRINKS,['Suco','Dose','Café','Lanche']))].map(d=>`<option value="${esc(d)}">`).join('');
  renderHouse();renderStock();
  const L=$('list');
  if(!S.players.length){L.innerHTML='<div class="empty">Nenhum jogador ainda. Adicione o primeiro acima.</div>'}
  else L.innerHTML=S.players.map(p=>{
   const r=result(p),cls=r==null?'':r>0?'win':r<0?'loss':'';
-  const lbl=r==null?'Em jogo':r>0?'Lucro R$ '+fmt(r):r<0?'Devendo R$ '+fmt(-r):'Zerado';
+  const lbl=r==null?(consCost(p)?'Em jogo · consumo −R$ '+fmt(consCost(p)):'Em jogo'):r>0?'Lucro R$ '+fmt(r):r<0?'Devendo R$ '+fmt(-r):'Zerado';
   return `<article class="p ${cls}" data-id="${p.id}">
    <div class="ph"><h2>${esc(p.name)}</h2><span class="res">${lbl}</span></div>
    <div class="grid">
@@ -300,10 +362,11 @@ function render(){
     </div>`).join('')})()}
    </div>
    <div class="cons">
-    <h3><span>Consumo</span><span>${(p.cons||[]).reduce((a,c)=>a+num(c.q),0)} itens</span></h3>
+    <h3><span>Consumo</span><span>${(p.cons||[]).reduce((a,c)=>a+num(c.q),0)} itens${consCost(p)?' · <b style="color:var(--loss)">−R$ '+fmt(consCost(p))+'</b>':''}</span></h3>
     ${(p.cons||[]).map((c,i)=>`<div class="ci" data-i="${i}">
      <input list="drinks" data-c="n" value="${esc(c.n)}" placeholder="Bebida" aria-label="Bebida">
      <div class="qty"><button type="button" data-a="qm" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="0" data-c="q" value="${esc(c.q)}" aria-label="Quantidade"><button type="button" data-a="qp" aria-label="Mais">+</button></div>
+     ${priceOf(c.n)?`<span class="cc">−R$ ${fmt(num(c.q)*priceOf(c.n))}</span>`:'<span class="cc np">sem preço</span>'}
      <button type="button" class="x" data-a="cdel" aria-label="Remover item">×</button>
     </div>`).join('')}
     <div class="quick">${quickList().map(d=>`<button type="button" data-a="quick" data-d="${esc(d)}">+ ${esc(d)}</button>`).join('')}<button type="button" class="other" data-a="cadd">+ Outro</button></div>
@@ -320,12 +383,13 @@ function render(){
  $('sW').textContent=fmt(w);$('sL').textContent=fmt(l);
  const all=S.players.length&&done===S.players.length,diff=fin-ins;
  $('bal').textContent=!S.players.length?'':all?(Math.abs(diff)<.005?'✓ Mesa fechada: fichas batem certinho.':`Atenção: diferença de R$ ${fmt(diff)} entre fichas finais e fichas pegas.`):`${done} de ${S.players.length} já fecharam as fichas.`;
- $('bal2').textContent=`Casa: R$ ${fmt(hsum('rake')+hsum('cap'))} · Jackpot: R$ ${fmt(hsum('jack'))}`;
+ $('bal2').textContent=`Casa: R$ ${fmt(hsum('rake')+hsum('cap')+bebidas())} · Jackpot: R$ ${fmt(hsum('jack'))}`;
 }
 
 const hm=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 function renderHouse(){
- $('hLucro').textContent='R$ '+fmt(hsum('rake')+hsum('cap'));
+ $('hLucro').textContent='R$ '+fmt(hsum('rake')+hsum('cap')+bebidas());
+ $('hBreak').textContent=`Rake R$ ${fmt(hsum('rake'))} · Capilé R$ ${fmt(hsum('cap'))} · Bebidas R$ ${fmt(bebidas())}`;
  $('hJack').textContent='R$ '+fmt(hsum('jack'));
  $('houseCards').innerHTML=HOUSE.map(h=>{const L=S.house[h.k];return `<section class="hc" data-h="${h.k}">
   <div class="hc-h"><h2>${h.t}</h2><span class="num">R$ ${fmt(hsum(h.k))}</span></div>
@@ -338,7 +402,7 @@ function renderStock(){
  $('stList').innerHTML=S.stock.length?S.stock.map((x,i)=>{const u=used(x.n),av=num(x.q)-u,cls=av<=0?'out':av<=3?'low':'';
   return `<article class="st ${cls}" data-s="${i}">
    <div class="st-h"><h3>${esc(x.n)}</h3><span class="num">${fmt(av)}</span></div>
-   <div class="st-b"><span>Estoque</span><div class="qty"><button type="button" data-sa="m" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="0" data-sq value="${esc(x.q)}" aria-label="Estoque de ${esc(x.n)}"><button type="button" data-sa="p" aria-label="Mais">+</button></div><span class="grow">Consumido hoje: <b>${fmt(u)}</b> · ${av<=0?'<b style="color:var(--loss)">Acabou</b>':av<=3?'<b>Acabando</b>':'Disponível'}</span><button type="button" class="x ghost" data-sa="del" aria-label="Remover ${esc(x.n)}" style="width:44px;padding:0;color:var(--loss)">×</button></div>
+   <div class="st-b"><span>Estoque</span><div class="qty"><button type="button" data-sa="m" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="0" data-sq value="${esc(x.q)}" aria-label="Estoque de ${esc(x.n)}"><button type="button" data-sa="p" aria-label="Mais">+</button></div><label class="pr">Valor R$<input type="number" inputmode="decimal" step="any" min="0" data-sp value="${esc(x.p??'')}" placeholder="0,00" aria-label="Valor de ${esc(x.n)}"></label><span class="grow">Consumido hoje: <b>${fmt(u)}</b> · ${av<=0?'<b style="color:var(--loss)">Acabou</b>':av<=3?'<b>Acabando</b>':'Disponível'}</span><button type="button" class="x ghost" data-sa="del" aria-label="Remover ${esc(x.n)}" style="width:44px;padding:0;color:var(--loss)">×</button></div>
   </article>`}).join(''):'<div class="empty">Nenhuma bebida no estoque ainda.</div>';
 }
 
@@ -386,6 +450,7 @@ $('list').addEventListener('input',e=>{
  it[c]=c==='q'?Math.max(0,num(e.target.value)):e.target.value;save();
  const h=e.target.closest('.cons').querySelector('h3 span:last-child');h.textContent=p.cons.reduce((a,x)=>a+num(x.q),0)+' itens';
 });
+$('list').addEventListener('change',e=>{if(e.target.dataset.c)render()});
 $('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.a==='sign')e.target.click()});
 
 /* assinatura */
@@ -409,19 +474,136 @@ $('sigSave').onclick=()=>{if(!cur)return;
 $('copyBtn').addEventListener('click',async()=>{
  const [y,m,d]=(S.date||today()).split('-');
  const lines=[`ALEE CLUBS — ${d}/${m}/${y}`,''];
- S.players.forEach(p=>{const r=result(p);lines.push(`${p.name} | início ${p.start}${p.end?' | saída '+p.end:''} | pegou R$ ${fmt(totalIn(p))} (${p.buys.map((b,i)=>`${b.x?'[cancelada] ':''}${i+1}ª R$ ${fmt(num(b.v))}${b.t?' às '+hm(b.t):''}${b.sig?' assinada':' sem assinatura'}`).join('; ')}) | finais ${p.final===''?'-':'R$ '+fmt(num(p.final))} | ${r==null?'em jogo':r>0?'LUCRO R$ '+fmt(r):r<0?'DEVENDO R$ '+fmt(-r):'zerado'}${p.sig?' | assinado':''}`);const cs=(p.cons||[]).filter(c=>c.n.trim()&&num(c.q)>0);if(cs.length)lines.push('   Consumo: '+cs.map(c=>`${num(c.q)}x ${c.n.trim()}`).join(', '))});
+ S.players.forEach(p=>{const r=result(p);lines.push(`${p.name} | início ${p.start}${p.end?' | saída '+p.end:''} | pegou R$ ${fmt(totalIn(p))} (${p.buys.map((b,i)=>`${b.x?'[cancelada] ':''}${i+1}ª R$ ${fmt(num(b.v))}${b.t?' às '+hm(b.t):''}${b.sig?' assinada':' sem assinatura'}`).join('; ')}) | finais ${p.final===''?'-':'R$ '+fmt(num(p.final))} | ${r==null?'em jogo':r>0?'LUCRO R$ '+fmt(r):r<0?'DEVENDO R$ '+fmt(-r):'zerado'}${p.sig?' | assinado':''}`);const cs=(p.cons||[]).filter(c=>c.n.trim()&&num(c.q)>0);if(cs.length)lines.push('   Consumo: '+cs.map(c=>`${num(c.q)}x ${c.n.trim()}${priceOf(c.n)?' (R$ '+fmt(num(c.q)*priceOf(c.n))+')':''}`).join(', ')+(consCost(p)?` = R$ ${fmt(consCost(p))}`:''))});
  const tot={};S.players.forEach(p=>(p.cons||[]).forEach(c=>{const n=c.n.trim();if(n&&num(c.q)>0)tot[n]=(tot[n]||0)+num(c.q)}));
  if(Object.keys(tot).length)lines.push('','Consumo total: '+Object.entries(tot).map(([n,q])=>`${q}x ${n}`).join(', '));
  lines.push('',`Total pego: R$ ${$('sIn').textContent} | Lucro: R$ ${$('sW').textContent} | Devendo: R$ ${$('sL').textContent}`);
- lines.push('',`CASA — Rake: R$ ${fmt(hsum('rake'))} | Capilé: R$ ${fmt(hsum('cap'))} | Lucro da casa: R$ ${fmt(hsum('rake')+hsum('cap'))}`,`Jackpot (fundo): R$ ${fmt(hsum('jack'))}`);
+ lines.push('',`CASA — Rake: R$ ${fmt(hsum('rake'))} | Capilé: R$ ${fmt(hsum('cap'))} | Bebidas: R$ ${fmt(bebidas())} | Lucro da casa: R$ ${fmt(hsum('rake')+hsum('cap')+bebidas())}`,`Jackpot (fundo): R$ ${fmt(hsum('jack'))}`);
  if(S.stock.length)lines.push('','ESTOQUE — '+S.stock.map(x=>`${x.n}: ${fmt(num(x.q)-used(x.n))}`).join(' | '));
  const b=$('copyBtn');try{await navigator.clipboard.writeText(lines.join('\n'));b.textContent='Copiado ✓'}catch(e){b.textContent='Não foi possível copiar'}
  setTimeout(()=>b.textContent='Copiar resumo',1800);
 });
-$('newBtn').addEventListener('click',()=>ask('Começar nova sessão? Jogadores, rake e capilé serão zerados. O jackpot continua e o estoque desconta o que foi consumido.',()=>{
- fix();const j=hsum('jack');
- const stock=S.stock.map(x=>({n:x.n,q:Math.max(0,num(x.q)-used(x.n))}));
- S={date:today(),players:[],house:{rake:[],cap:[],jack:j?[{v:j,t:Date.now(),note:'saldo anterior'}]:[]},stock,tab:S.tab};save();render()}));
+$('newBtn').addEventListener('click',()=>{
+ const open=S.players.filter(p=>result(p)==null).length;
+ ask((open?`Ainda tem ${open} jogador(es) sem fichas finais. `:'')+'Encerrar a noite? Ela vai para o Histórico (com PDF e Excel). Jogadores, rake e capilé zeram, o jackpot continua e o estoque desconta o consumido.',async()=>{
+  fix();const snap=JSON.parse(JSON.stringify(S));delete snap.tab;
+  try{await idbPut('hist',{id:Date.now(),closed:Date.now(),data:snap})}catch(e){toast('Não consegui guardar no histórico. Baixe o PDF/Excel antes.');return}
+  const j=hsum('jack');
+  const stock=S.stock.map(x=>({n:x.n,q:Math.max(0,num(x.q)-used(x.n)),p:x.p}));
+  S={date:today(),players:[],house:{rake:[],cap:[],jack:j?[{v:j,t:Date.now(),note:'saldo anterior'}]:[]},stock,tab:'hist'};save();render();toast('Noite guardada no Histórico ✓');
+ })});
+
+/* histórico */
+async function renderHist(){
+ let H=[];try{H=await idbAll('hist')}catch(e){}
+ H.sort((a,b)=>b.closed-a.closed);
+ $('histList').innerHTML=H.length?H.map(h=>{const c=calc(h.data),[y,m,d]=(c.date||'').split('-');
+  return `<article class="hi" data-hid="${h.id}"><div class="hi-h"><h3>${d}/${m}/${y}</h3><span style="font-size:13px;color:var(--mute)">encerrada às ${hm(h.closed)}</span></div>
+  <p>${c.players.length} jogadores · Casa R$ ${fmt(c.rake+c.cap+c.bebidas)} · Devendo R$ ${fmt(c.dev)}</p>
+  <div class="row"><button type="button" class="ghost" data-h="pdf">PDF</button><button type="button" class="ghost" data-h="xls">Excel</button><button type="button" class="del" data-h="del">Apagar</button></div></article>`}).join(''):'<div class="empty">Nenhuma noite encerrada ainda.</div>';
+}
+$('histList').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-h]');if(!b)return;const id=+b.closest('[data-hid]').dataset.hid;
+ const h=await idbGet('hist',id).catch(()=>null);if(!h)return;
+ if(b.dataset.h==='pdf')runExport(b,()=>makePdf(h.data));
+ if(b.dataset.h==='xls')runExport(b,()=>makeXls(h.data));
+ if(b.dataset.h==='del')ask('Apagar esta noite do histórico? Não dá para desfazer.',async()=>{await idbDel('hist',id).catch(()=>{});renderHist()});
+});
+
+/* backup */
+function dl(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+$('bkDown').addEventListener('click',async()=>{
+ let H=[];try{H=await idbAll('hist')}catch(e){}
+ dl(new Blob([JSON.stringify({app:'alee-clubs',v:1,saved:Date.now(),cur:S,hist:H})],{type:'application/json'}),`Alee-Clubs-backup-${today()}.json`);toast('Backup baixado ✓');
+});
+$('bkFile').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const x=JSON.parse(await f.text());if(x.app!=='alee-clubs'||!x.cur)throw 0;
+  ask(`Restaurar o backup de ${new Date(x.saved).toLocaleString('pt-BR')}? A noite atual será trocada pela do backup e o histórico será somado.`,async()=>{
+   for(const h of x.hist||[])await idbPut('hist',h).catch(()=>{});
+   S=x.cur;S.tab='hist';save();render();toast('Backup restaurado ✓')});
+ }catch(err){toast('Arquivo de backup inválido')}
+});
+
+/* exportar */
+function calc(X){
+ const st=X.stock||[],price=n=>{const x=st.find(y=>key(y.n)===key(n));return x?num(x.p):0};
+ const players=(X.players||[]).map(p=>{
+  const buys=(p.buys||[]).map(b=>b&&typeof b==='object'?b:{v:num(b),t:0,sig:''});
+  const tin=buys.reduce((a,b)=>a+(b.x?0:num(b.v)),0);
+  const cons=(p.cons||[]).filter(c=>String(c.n||'').trim()&&num(c.q)>0).map(c=>({n:String(c.n).trim(),q:num(c.q),p:price(c.n),t:num(c.q)*price(c.n)}));
+  const ct=cons.reduce((a,c)=>a+c.t,0),fin=p.final===''||p.final==null?null:num(p.final),r=fin==null?null:fin-tin-ct;
+  return {name:p.name,start:p.start||'',end:p.end||'',buys,tin,fin,cons,ct,r,st:r==null?'Em jogo':r>0?'Lucro':r<0?'Devendo':'Zerado',sig:p.sig||''}});
+ const hs=k=>((X.house||{})[k]||[]).reduce((a,e)=>a+num(e.v),0);
+ const usedN=n=>players.reduce((a,p)=>a+p.cons.filter(c=>key(c.n)===key(n)).reduce((b,c)=>b+c.q,0),0);
+ return {date:X.date||today(),players,house:X.house||{},rake:hs('rake'),cap:hs('cap'),jack:hs('jack'),
+  bebidas:players.reduce((a,p)=>a+p.ct,0),tin:players.reduce((a,p)=>a+p.tin,0),
+  luc:players.reduce((a,p)=>a+(p.r>0?p.r:0),0),dev:players.reduce((a,p)=>a+(p.r<0?-p.r:0),0),
+  stock:st.map(x=>{const u=usedN(x.n);return {n:x.n,p:num(x.p),q:num(x.q),u,sobra:num(x.q)-u}})};
+}
+const libs={};
+function need(list){return list.reduce((pr,src)=>pr.then(()=>libs[src]||(libs[src]=new Promise((res,rej)=>{const e=document.createElement('script');e.src='https://cdnjs.cloudflare.com/ajax/libs/'+src;e.onload=res;e.onerror=()=>{delete libs[src];rej(new Error('lib'))};document.head.appendChild(e)}))),Promise.resolve())}
+async function runExport(btn,fn){const t=btn.textContent;btn.disabled=true;btn.textContent='Gerando…';try{await fn();toast('Arquivo baixado ✓')}catch(e){toast(e&&e.message==='lib'?'Precisa de internet na primeira vez que baixar PDF/Excel.':'Não consegui gerar o arquivo.')}btn.disabled=false;btn.textContent=t}
+const br=d=>{const[y,m,dd]=String(d).split('-');return `${dd}/${m}/${y}`};
+const fname=(c,ext)=>`Alee-Clubs-${c.date}.${ext}`;
+
+async function makeXls(X){
+ await need(['xlsx/0.18.5/xlsx.full.min.js']);
+ const c=calc(X),wb=XLSX.utils.book_new();
+ const add=(name,rows,w)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name)};
+ add('Jogadores',[['Alee Clubs — '+br(c.date)],[],
+  ['Jogador','Início','Saída','Fichas pegas (R$)','Fichas finais (R$)','Consumo (R$)','Resultado (R$)','Situação','Valor (R$)','Assinou saída'],
+  ...c.players.map(p=>[p.name,p.start,p.end,p.tin,p.fin??'',p.ct,p.r??'',p.st,p.r==null?'':Math.abs(p.r),p.sig?'Sim':'Não']),
+  [],['Totais','','',c.tin,'',c.bebidas,'','','',''],['Total no lucro','','','','','','','',c.luc],['Total devendo','','','','','','','',c.dev]],
+  [22,8,8,16,16,13,14,11,11,12]);
+ add('Compras de fichas',[['Jogador','Nº','Horário','Valor (R$)','Assinada','Situação'],
+  ...c.players.flatMap(p=>p.buys.map((b,i)=>[p.name,i+1,b.t?hm(b.t):'',num(b.v),b.sig?'Sim':'Não',b.x?'Cancelada às '+hm(b.x):'Válida']))],[22,5,9,12,9,20]);
+ add('Consumo',[['Jogador','Item','Qtd','Valor un. (R$)','Total (R$)'],...c.players.flatMap(p=>p.cons.map(x=>[p.name,x.n,x.q,x.p,x.t])),[],['Total','','','',c.bebidas]],[22,18,6,14,12]);
+ add('Casa',[['Lançamento','Horário','Valor (R$)','Obs.'],
+  ...[['rake','Rake'],['cap','Capilé'],['jack','Jackpot']].flatMap(([k,t])=>(c.house[k]||[]).map(e=>[t,e.t?hm(e.t):'',num(e.v),e.note||''])),
+  [],['Rake','',c.rake],['Capilé','',c.cap],['Bebidas vendidas','',c.bebidas],['Lucro da casa','',c.rake+c.cap+c.bebidas],['Fundo do jackpot','',c.jack]],[18,9,12,16]);
+ add('Estoque',[['Bebida','Valor (R$)','Estoque inicial','Consumido','Sobrou'],...c.stock.map(x=>[x.n,x.p,x.q,x.u,x.sobra])],[20,11,14,11,9]);
+ XLSX.writeFile(wb,fname(c,'xlsx'));
+}
+
+async function makePdf(X){
+ await need(['jspdf/2.5.1/jspdf.umd.min.js','jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js']);
+ const c=calc(X),{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth();
+ const T=v=>String(v??'').replace(/[−–]/g,'-').replace(/[^\x00-\xFF]/g,'');
+ const R=v=>'R$ '+fmt(v);
+ const green=[11,61,46],gold=[231,184,74];
+ doc.setFillColor(...green);doc.rect(0,0,W,26,'F');doc.setFillColor(...gold);doc.rect(0,26,W,1.5,'F');
+ doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Alee Clubs',14,15);
+ doc.setFontSize(11);doc.setFont('helvetica','normal');doc.text('Fechamento da noite - '+br(c.date),14,21.5);
+ doc.setTextColor(30);doc.setFontSize(10);
+ const box=[['Fichas pegas',R(c.tin)],['No lucro',R(c.luc)],['Devendo',R(c.dev)],['Lucro da casa',R(c.rake+c.cap+c.bebidas)],['Jackpot',R(c.jack)]];
+ const bw=(W-28-4*3)/5;box.forEach(([l,v],i)=>{const x=14+i*(bw+3);doc.setFillColor(243,239,228);doc.roundedRect(x,32,bw,15,2,2,'F');doc.setFontSize(8);doc.setTextColor(90);doc.text(T(l),x+3,37);doc.setFontSize(11);doc.setTextColor(20);doc.setFont('helvetica','bold');doc.text(T(v),x+3,44);doc.setFont('helvetica','normal')});
+ let y=54;
+ const title=t=>{if(y>265){doc.addPage();y=18}doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...green);doc.text(T(t),14,y);doc.setFont('helvetica','normal');y+=3};
+ const base={theme:'grid',margin:{left:14,right:14},styles:{fontSize:9,cellPadding:2},headStyles:{fillColor:green,textColor:255},alternateRowStyles:{fillColor:[248,246,240]}};
+ const next=()=>{y=doc.lastAutoTable.finalY+9};
+ title('Jogadores');
+ doc.autoTable({...base,startY:y,head:[['Jogador','Início','Saída','Fichas pegas','Fichas finais','Consumo','Resultado','Situação']],
+  body:c.players.map(p=>[T(p.name),p.start,p.end,R(p.tin),p.fin==null?'-':R(p.fin),p.ct?'- '+R(p.ct):'-',p.r==null?'-':(p.r<0?'- ':'')+R(Math.abs(p.r)),p.st]),
+  didParseCell:d=>{if(d.section==='body'&&d.column.index===7){const v=d.cell.raw;d.cell.styles.fontStyle='bold';d.cell.styles.textColor=v==='Lucro'?[15,122,74]:v==='Devendo'?[198,40,52]:[60,60,60]}}});next();
+ title('Compras de fichas (com assinatura)');
+ const imgs=[];
+ doc.autoTable({...base,startY:y,head:[['Jogador','Nº','Horário','Valor','Assinatura','Situação']],
+  body:c.players.flatMap(p=>p.buys.map((b,i)=>{imgs.push(b.sig||'');return [T(p.name),i+1+'ª',b.t?hm(b.t):'-',R(num(b.v)),b.sig?'':'sem assinatura',b.x?'Cancelada '+hm(b.x):'Válida']})),
+  columnStyles:{4:{cellWidth:46,minCellHeight:15}},
+  didParseCell:d=>{if(d.section==='body'&&d.column.index===5&&String(d.cell.raw).startsWith('Cancel')){d.cell.styles.textColor=[198,40,52]}},
+  didDrawCell:d=>{if(d.section==='body'&&d.column.index===4){const im=imgs[d.row.index];if(im){try{const p=doc.getImageProperties(im),h=d.cell.height-2,w=Math.min(d.cell.width-2,h*p.width/p.height);doc.addImage(im,'PNG',d.cell.x+1,d.cell.y+1,w,w*p.height/p.width)}catch(e){}}}}});next();
+ const cons=c.players.flatMap(p=>p.cons.map(x=>[T(p.name),T(x.n),x.q,x.p?R(x.p):'-',x.t?R(x.t):'-']));
+ if(cons.length){title('Consumo');doc.autoTable({...base,startY:y,head:[['Jogador','Item','Qtd','Valor un.','Total']],body:cons,foot:[['Total','','','',R(c.bebidas)]],footStyles:{fillColor:[243,239,228],textColor:20,fontStyle:'bold'}});next()}
+ title('Caixa da casa');
+ doc.autoTable({...base,startY:y,head:[['Item','Valor']],body:[['Rake',R(c.rake)],['Capilé',R(c.cap)],['Bebidas vendidas',R(c.bebidas)],['Lucro da casa',R(c.rake+c.cap+c.bebidas)],['Fundo do jackpot',R(c.jack)]].map(r=>r.map(T)),
+  didParseCell:d=>{if(d.section==='body'&&d.row.index===3)d.cell.styles.fontStyle='bold'}});next();
+ if(c.stock.length){title('Estoque');doc.autoTable({...base,startY:y,head:[['Bebida','Valor','Estoque inicial','Consumido','Sobrou']],body:c.stock.map(x=>[T(x.n),x.p?R(x.p):'-',fmt(x.q),fmt(x.u),fmt(x.sobra)])});next()}
+ const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(130);doc.text(T(`Alee Clubs - ${br(c.date)} - pagina ${i} de ${n}`),14,290)}
+ doc.save(fname(c,'pdf'));
+}
+$('pdfBtn').addEventListener('click',e=>runExport(e.currentTarget,()=>makePdf(S)));
+$('xlsBtn').addEventListener('click',e=>runExport(e.currentTarget,()=>makeXls(S)));
 
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;save();render();scrollTo({top:0})});
 
@@ -435,9 +617,9 @@ $('houseCards').addEventListener('click',e=>{
 $('houseCards').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id?.startsWith('hv-')){e.preventDefault();e.target.closest('.hc').querySelector('[data-ha=add]').click()}});
 
 $('stForm').addEventListener('submit',e=>{
- e.preventDefault();const n=$('stName').value.trim();if(!n)return;const q=num($('stQty').value);
- const f=S.stock.find(x=>key(x.n)===key(n));f?f.q=num(f.q)+q:S.stock.push({n,q});
- $('stName').value='';$('stQty').value='';save();render();
+ e.preventDefault();const n=$('stName').value.trim();if(!n)return;const q=num($('stQty').value),pv=$('stPrice').value;
+ const f=S.stock.find(x=>key(x.n)===key(n));if(f){f.q=num(f.q)+q;if(pv!=='')f.p=num(pv)}else S.stock.push({n,q,p:num(pv)});
+ $('stName').value='';$('stQty').value='';$('stPrice').value='';save();render();
 });
 $('stList').addEventListener('click',e=>{
  const b=e.target.closest('[data-sa]');if(!b)return;const x=S.stock[+b.closest('[data-s]').dataset.s];if(!x)return;
@@ -446,10 +628,10 @@ $('stList').addEventListener('click',e=>{
  if(b.dataset.sa==='del')return ask(`Remover ${x.n} do estoque?`,()=>{S.stock=S.stock.filter(y=>y!==x);save();render()});
  save();render();
 });
-$('stList').addEventListener('change',e=>{if(!('sq' in e.target.dataset))return;const x=S.stock[+e.target.closest('[data-s]').dataset.s];if(!x)return;x.q=Math.max(0,num(e.target.value));save();render()});
+$('stList').addEventListener('change',e=>{const d=e.target.dataset;if(!('sq' in d)&&!('sp' in d))return;const x=S.stock[+e.target.closest('[data-s]').dataset.s];if(!x)return;if('sq' in d)x.q=Math.max(0,num(e.target.value));else x.p=Math.max(0,num(e.target.value));save();render()});
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-const start=d=>{load(d);render()};
+const start=async d=>{await load(d);render();try{navigator.storage?.persist?.()}catch(e){}idbPut('kv',JSON.parse(JSON.stringify(S)),'cur').then(()=>{lastOk=Date.now();showSaved()}).catch(()=>{})};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
 }
