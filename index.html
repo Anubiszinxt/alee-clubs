@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Alee Clubs</title>
-<meta name="claude:search" content="App de anotações para mesa de poker. Registra cada jogador com horário de início, fichas pegas, recompras, consumo de bebidas, assinatura desenhada na tela e fichas finais, e calcula na hora se está no lucro ou devendo. Tem abas para o caixa da casa (rake, capilé e jackpot) e o estoque de bebidas. Visual de mesa de feltro verde com detalhes dourados, parecido com uma comanda ou planilha de clube de poker.">
+<meta name="claude:search" content="App de anotações para mesa de poker. Registra cada jogador com horário de início, fichas pegas, cada compra de fichas com assinatura própria, consumo de bebidas, assinatura desenhada na tela e fichas finais, e calcula na hora se está no lucro ou devendo. Tem abas para o caixa da casa (rake, capilé e jackpot) e o estoque de bebidas. Visual de mesa de feltro verde com detalhes dourados, parecido com uma comanda ou planilha de clube de poker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -111,6 +111,19 @@ h1 b{color:var(--gold);font-weight:700}
 .sig .box{height:64px;flex:1 1 200px;border:1.5px dashed var(--line);border-radius:10px;display:grid;place-items:center;color:var(--mute);font-size:14px;background:#fff;cursor:pointer;overflow:hidden}
 .sig .box img{max-height:60px;max-width:100%}
 .rb{font-size:13px;color:var(--mute);margin-top:6px}
+.tin{color:var(--ink);font-family:Oswald,sans-serif;font-size:22px;line-height:1;min-height:44px;display:flex;align-items:center}
+.buys{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.buys h3{margin:0;padding:8px 12px;font-size:14px;color:var(--mute);background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.buys h3 button{min-height:38px;padding:4px 12px;font-size:14px}
+.by{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
+.by .bn{font-size:13px;color:var(--mute)}
+.by .bv{font-family:Oswald,sans-serif;font-size:20px;text-align:end}
+.by .bs{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.by .bs img{height:52px;max-width:220px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px}
+.by .bs em{font-size:13px;color:var(--loss)}
+.by .bs button{margin-left:auto;min-height:32px;padding:2px 10px;font-size:13px;background:transparent;color:var(--loss);border:1px solid var(--line)}
+.by.cx .bv,.by.cx .bn{text-decoration:line-through;opacity:.6}
+.by.cx img{opacity:.5}
 .del{background:transparent;color:var(--loss);border:1.5px solid var(--line)}
 .empty{text-align:center;color:var(--mute);padding:30px 10px;border:2px dashed var(--line);border-radius:16px}
 @media(max-width:700px){.grid{grid-template-columns:1fr 1fr}}
@@ -204,11 +217,15 @@ h1 b{color:var(--gold);font-weight:700}
 .mb h2{margin:0 0 8px;font-size:22px}
 canvas{width:100%;height:220px;background:#fff;border:1.5px solid var(--line);border-radius:12px;touch-action:none;display:block}
 .mbtn{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.mbtn button{flex:1}
+#sigValWrap[hidden]{display:none!important}
 </style>
 <div class="modal" id="sigModal" role="dialog" aria-modal="true" aria-labelledby="sigTitle">
  <div class="mb">
   <h2 id="sigTitle">Assinatura</h2>
+  <p id="sigSub" style="margin:0 0 8px;color:var(--mute)"></p>
+  <label id="sigValWrap" style="display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:8px">Valor das fichas (R$)<input id="sigVal" type="number" inputmode="decimal" step="any" min="0"></label>
   <canvas id="pad"></canvas>
+  <p id="sigErr" style="margin:6px 0 0;color:var(--loss);font-size:14px;font-weight:600" aria-live="assertive"></p>
   <div class="mbtn">
    <button class="ghost" id="sigClear" type="button">Limpar</button>
    <button class="ghost" id="sigCancel" type="button">Cancelar</button>
@@ -242,7 +259,7 @@ const DRINKS=['Cerveja','Refrigerante','Água','Energético'];
 const HOUSE=[{k:'rake',t:'Rake',q:[5,10,20]},{k:'cap',t:'Capilé',q:[10,20,50]},{k:'jack',t:'Jackpot',q:[2,5,10]}];
 document.body.insertAdjacentHTML('beforeend','<datalist id="drinks"></datalist>');
 const key=n=>String(n||'').trim().toLowerCase();
-function fix(){S.players=S.players||[];S.house=S.house||{};HOUSE.forEach(h=>S.house[h.k]=S.house[h.k]||[]);S.stock=S.stock||[];S.tab=S.tab||'jog'}
+function fix(){S.players=S.players||[];S.players.forEach(p=>{p.buys=(p.buys||[]).map(b=>typeof b==='object'&&b?b:{v:num(b),t:0,sig:''})});S.house=S.house||{};HOUSE.forEach(h=>S.house[h.k]=S.house[h.k]||[]);S.stock=S.stock||[];S.tab=S.tab||'jog'}
 const hsum=k=>S.house[k].reduce((a,e)=>a+num(e.v),0);
 const used=n=>S.players.reduce((a,p)=>a+(p.cons||[]).filter(c=>key(c.n)===key(n)).reduce((b,c)=>b+num(c.q),0),0);
 const quickList=()=>S.stock.length?S.stock.map(x=>x.n):DRINKS;
@@ -252,7 +269,7 @@ function load(d){
  if(d&&d.players){S=d;return}
  try{const r=localStorage.getItem(KEY);if(r){const x=JSON.parse(r);if(x&&x.players)S=x}}catch(e){}
 }
-const totalIn=p=>p.buys.reduce((a,b)=>a+b,0);
+const totalIn=p=>(p.buys||[]).reduce((a,b)=>a+(b&&typeof b==='object'?(b.x?0:num(b.v)):num(b)),0);
 const result=p=>p.final===''||p.final==null?null:num(p.final)-totalIn(p);
 
 function render(){
@@ -271,11 +288,17 @@ function render(){
    <div class="ph"><h2>${esc(p.name)}</h2><span class="res">${lbl}</span></div>
    <div class="grid">
     <label>Início<input type="time" data-f="start" value="${esc(p.start)}"></label>
-    <label>Fichas pegas (R$)<div class="inrow"><input type="number" inputmode="decimal" step="any" data-f="buy0" value="${p.buys[0]}"><button type="button" class="ghost" data-a="rebuy" aria-label="Recompra">+R</button></div></label>
+    <label>Fichas pegas (R$)<span class="tin">R$ ${fmt(totalIn(p))}</span></label>
     <label>Fichas finais (R$)<input type="number" inputmode="decimal" step="any" data-f="final" placeholder="Ao sair" value="${esc(p.final)}"></label>
     <label>Saída<input type="time" data-f="end" value="${esc(p.end||'')}"></label>
    </div>
-   <div class="rb">${p.buys.length>1?`Recompras: ${p.buys.slice(1).map(fmt).join(' + ')} <button type="button" class="ghost" data-a="undo" style="min-height:32px;padding:2px 8px;font-size:13px">desfazer</button> · `:''}Total pego: <b>R$ ${fmt(totalIn(p))}</b></div>
+   <div class="buys">
+    <h3><span>Compras de fichas (assinadas)</span><button type="button" class="gold" data-a="rebuy">+ Comprar fichas</button></h3>
+    ${(()=>{const last=p.buys.length-1;return p.buys.map((b,i)=>`<div class="by${b.x?' cx':''}">
+     <span class="bn">${i+1}ª compra${b.t?' · '+hm(b.t):''}${b.x?' · cancelada às '+hm(b.x):''}</span><span class="bv">R$ ${fmt(num(b.v))}</span>
+     <div class="bs">${b.sig?`<img alt="Assinatura da ${i+1}ª compra de ${esc(p.name)}" src="${b.sig}">`:'<em>Sem assinatura (lançada antes da atualização)</em>'}${i===last&&!b.x?`<button type="button" data-a="bcancel" data-i="${i}">cancelar</button>`:''}</div>
+    </div>`).join('')})()}
+   </div>
    <div class="cons">
     <h3><span>Consumo</span><span>${(p.cons||[]).reduce((a,c)=>a+num(c.q),0)} itens</span></h3>
     ${(p.cons||[]).map((c,i)=>`<div class="ci" data-i="${i}">
@@ -286,7 +309,7 @@ function render(){
     <div class="quick">${quickList().map(d=>`<button type="button" data-a="quick" data-d="${esc(d)}">+ ${esc(d)}</button>`).join('')}<button type="button" class="other" data-a="cadd">+ Outro</button></div>
    </div>
    <div class="sig">
-    <div class="box" role="button" tabindex="0" data-a="sign">${p.sig?`<img alt="Assinatura de ${esc(p.name)}" src="${p.sig}">`:'Toque para assinar'}</div>
+    <div class="box" role="button" tabindex="0" data-a="sign">${p.sig?`<img alt="Assinatura de fechamento de ${esc(p.name)}" src="${p.sig}">`:'Assinatura de fechamento (ao sair)'}</div>
     <button type="button" class="del" data-a="del">Remover</button>
    </div>
   </article>`}).join('');
@@ -326,26 +349,29 @@ $('nTime').value=nowT();
 $('addForm').addEventListener('submit',e=>{
  e.preventDefault();
  const name=$('nName').value.trim();if(!name)return;
- S.players.push({id:Date.now().toString(36),name,start:$('nTime').value||nowT(),buys:[num($('nIn').value)],final:'',end:'',sig:'',cons:[]});
- $('nName').value='';$('nIn').value='';$('nTime').value=nowT();
- save();render();$('nName').focus();
+ const v=num($('nIn').value);if(v<=0){$('nIn').focus();return}
+ const start=$('nTime').value||nowT();
+ openSig({title:'Assinatura — '+name,sub:`1ª compra de fichas: R$ ${fmt(v)}. O jogador assina para confirmar o valor.`,need:true,onSave:sig=>{
+  S.players.push({id:Date.now().toString(36),name,start,buys:[{v,t:Date.now(),sig}],final:'',end:'',sig:'',cons:[]});
+  $('nName').value='';$('nIn').value='';$('nTime').value=nowT();
+  save();render();
+ }});
 });
 $('sessDate').addEventListener('change',e=>{S.date=e.target.value;save()});
 
 const byEl=el=>S.players.find(p=>p.id===el.closest('[data-id]')?.dataset.id);
 $('list').addEventListener('change',e=>{
  const f=e.target.dataset.f,p=byEl(e.target);if(!f||!p)return;
- if(f==='buy0')p.buys[0]=num(e.target.value);
- else{p[f]=e.target.value;if(f==='final'&&e.target.value!==''&&!p.end)p.end=nowT()}
+ {p[f]=e.target.value;if(f==='final'&&e.target.value!==''&&!p.end)p.end=nowT()}
  save();render();
 });
 $('list').addEventListener('click',e=>{
  const a=e.target.closest('[data-a]');if(!a)return;const p=byEl(a);if(!p)return;
  const act=a.dataset.a;
- if(act==='rebuy'){p.buys.push(p.buys[0]||0);save();render()}
- if(act==='undo'){p.buys.pop();save();render()}
+ if(act==='rebuy'){const prev=p.buys.filter(b=>!b.x).pop();openSig({title:'Nova compra — '+p.name,sub:`${p.buys.length+1}ª compra de fichas. Confira o valor e peça a assinatura.`,val:prev?num(prev.v):'',need:true,onSave:(sig,v)=>{p.buys.push({v,t:Date.now(),sig});save();render()}})}
+ if(act==='bcancel'){const b=p.buys[+a.dataset.i];if(b)ask(`Cancelar a compra de R$ ${fmt(num(b.v))} de ${p.name}? Ela continua aparecendo riscada.`,()=>{b.x=Date.now();save();render()})}
  if(act==='del')ask(`Remover ${p.name}?`,()=>{S.players=S.players.filter(x=>x!==p);save();render()});
- if(act==='sign')openSig(p);
+ if(act==='sign')openSig({title:'Fechamento — '+p.name,sub:'Assinatura de saída do jogador.',onSave:sig=>{p.sig=sig;save();render()}});
  p.cons=p.cons||[];
  const ci=a.closest('.ci'),it=ci&&p.cons[+ci.dataset.i];
  if(act==='quick'){const d=a.dataset.d,f=p.cons.find(c=>c.n.trim().toLowerCase()===d.toLowerCase());f?f.q=num(f.q)+1:p.cons.push({n:d,q:1});save();render()}
@@ -360,24 +386,30 @@ $('list').addEventListener('input',e=>{
  it[c]=c==='q'?Math.max(0,num(e.target.value)):e.target.value;save();
  const h=e.target.closest('.cons').querySelector('h3 span:last-child');h.textContent=p.cons.reduce((a,x)=>a+num(x.q),0)+' itens';
 });
-$('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.a==='sign')openSig(byEl(e.target))});
+$('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.a==='sign')e.target.click()});
 
 /* assinatura */
 const cv=$('pad'),ctx=cv.getContext('2d');let cur=null,drawing=false,dirty=false;
 function sizePad(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#111'}
-function openSig(p){cur=p;dirty=false;$('sigTitle').textContent='Assinatura — '+p.name;$('sigModal').classList.add('on');sizePad();ctx.clearRect(0,0,cv.width,cv.height)}
+function openSig(o){cur=o;dirty=false;$('sigTitle').textContent=o.title;$('sigSub').textContent=o.sub||'';$('sigErr').textContent='';
+ const hasV=o.val!==undefined;$('sigValWrap').hidden=!hasV;$('sigVal').value=hasV?o.val:'';
+ $('sigModal').classList.add('on');sizePad();ctx.clearRect(0,0,cv.width,cv.height);if(hasV)$('sigVal').focus()}
+function snap(){const o=document.createElement('canvas'),w=Math.min(cv.width,300);o.width=w;o.height=Math.round(w*cv.height/cv.width);o.getContext('2d').drawImage(cv,0,0,o.width,o.height);return o.toDataURL('image/png')}
 const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 cv.addEventListener('pointerdown',e=>{drawing=true;dirty=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.1,y+.1);ctx.stroke()});
 cv.addEventListener('pointermove',e=>{if(!drawing)return;const[x,y]=pt(e);ctx.lineTo(x,y);ctx.stroke()});
 cv.addEventListener('pointerup',()=>drawing=false);cv.addEventListener('pointercancel',()=>drawing=false);
 $('sigClear').onclick=()=>{ctx.clearRect(0,0,cv.width,cv.height);dirty=false};
 $('sigCancel').onclick=()=>$('sigModal').classList.remove('on');
-$('sigSave').onclick=()=>{if(cur){cur.sig=dirty?cv.toDataURL('image/png'):''}$('sigModal').classList.remove('on');save();render()};
+$('sigSave').onclick=()=>{if(!cur)return;
+ let v;if(!$('sigValWrap').hidden){v=num($('sigVal').value);if(v<=0){$('sigErr').textContent='Coloque o valor das fichas.';return $('sigVal').focus()}}
+ if(cur.need&&!dirty){$('sigErr').textContent='A assinatura é obrigatória para registrar a compra.';return}
+ const o=cur;cur=null;$('sigModal').classList.remove('on');o.onSave(dirty?snap():'',v)};
 
 $('copyBtn').addEventListener('click',async()=>{
  const [y,m,d]=(S.date||today()).split('-');
  const lines=[`ALEE CLUBS — ${d}/${m}/${y}`,''];
- S.players.forEach(p=>{const r=result(p);lines.push(`${p.name} | início ${p.start}${p.end?' | saída '+p.end:''} | pegou R$ ${fmt(totalIn(p))} | finais ${p.final===''?'-':'R$ '+fmt(num(p.final))} | ${r==null?'em jogo':r>0?'LUCRO R$ '+fmt(r):r<0?'DEVENDO R$ '+fmt(-r):'zerado'}${p.sig?' | assinado':''}`);const cs=(p.cons||[]).filter(c=>c.n.trim()&&num(c.q)>0);if(cs.length)lines.push('   Consumo: '+cs.map(c=>`${num(c.q)}x ${c.n.trim()}`).join(', '))});
+ S.players.forEach(p=>{const r=result(p);lines.push(`${p.name} | início ${p.start}${p.end?' | saída '+p.end:''} | pegou R$ ${fmt(totalIn(p))} (${p.buys.map((b,i)=>`${b.x?'[cancelada] ':''}${i+1}ª R$ ${fmt(num(b.v))}${b.t?' às '+hm(b.t):''}${b.sig?' assinada':' sem assinatura'}`).join('; ')}) | finais ${p.final===''?'-':'R$ '+fmt(num(p.final))} | ${r==null?'em jogo':r>0?'LUCRO R$ '+fmt(r):r<0?'DEVENDO R$ '+fmt(-r):'zerado'}${p.sig?' | assinado':''}`);const cs=(p.cons||[]).filter(c=>c.n.trim()&&num(c.q)>0);if(cs.length)lines.push('   Consumo: '+cs.map(c=>`${num(c.q)}x ${c.n.trim()}`).join(', '))});
  const tot={};S.players.forEach(p=>(p.cons||[]).forEach(c=>{const n=c.n.trim();if(n&&num(c.q)>0)tot[n]=(tot[n]||0)+num(c.q)}));
  if(Object.keys(tot).length)lines.push('','Consumo total: '+Object.entries(tot).map(([n,q])=>`${q}x ${n}`).join(', '));
  lines.push('',`Total pego: R$ ${$('sIn').textContent} | Lucro: R$ ${$('sW').textContent} | Devendo: R$ ${$('sL').textContent}`);
