@@ -46,6 +46,16 @@ h1 b{color:var(--gold);font-weight:700}
 .stat .num{font-size:26px;line-height:1.1}
 .stat.w .num{color:#5df0a4}.stat.l .num{color:#ff8a92}
 .bal{margin-top:10px;font-size:14px;color:#d6e6de}
+.conf{margin-top:12px;border-radius:14px;padding:12px 14px;background:rgba(0,0,0,.25);border:1.5px solid rgba(255,255,255,.15)}
+.conf[hidden]{display:none}
+.conf.ok{border-color:#5df0a4;background:rgba(93,240,164,.12)}
+.conf.bad{border-color:#ff6b74;background:rgba(214,50,58,.28)}
+.conf h3{margin:0;font-family:Oswald,sans-serif;font-size:20px;line-height:1.15}
+.conf.ok h3{color:#5df0a4}.conf.bad h3{color:#fff}
+.conf p{margin:4px 0 8px;font-size:14px;color:#e3efe9}
+.conf dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin:0;font-size:14px}
+.conf dt{color:#cfe3d9}.conf dd{margin:0;text-align:end;font-weight:600}
+.conf dt.t,.conf dd.t{border-top:1px solid rgba(255,255,255,.2);padding-top:4px;margin-top:2px;font-weight:700;color:#fff}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <header>
@@ -61,6 +71,7 @@ h1 b{color:var(--gold);font-weight:700}
    <div class="stat w"><small>Total no lucro</small><div class="num" id="sW">0</div></div>
    <div class="stat l"><small>Total devendo</small><div class="num" id="sL">0</div></div>
   </div>
+  <div class="conf" id="conf" hidden aria-live="polite"></div>
   <div class="bal" id="bal"></div>
   <div class="bal2" id="bal2"></div>
  </div>
@@ -112,6 +123,9 @@ h1 b{color:var(--gold);font-weight:700}
 .sig .box{height:64px;flex:1 1 200px;border:1.5px dashed var(--line);border-radius:10px;display:grid;place-items:center;color:var(--mute);font-size:14px;background:#fff;cursor:pointer;overflow:hidden}
 .sig .box img{max-height:60px;max-width:100%}
 .rb{font-size:13px;color:var(--mute);margin-top:6px}
+.co{margin-top:10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:var(--bg);border-radius:10px;padding:8px 12px;font-size:14px}
+.co b{font-family:Oswald,sans-serif;font-size:20px}.co b.w{color:var(--win)}.co b.l{color:var(--loss)}
+.co span{color:var(--mute);font-size:13px;margin-left:auto}
 .tin{color:var(--ink);font-family:Oswald,sans-serif;font-size:22px;line-height:1;min-height:44px;display:flex;align-items:center}
 .buys{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .buys h3{margin:0;padding:8px 12px;font-size:14px;color:var(--mute);background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -175,7 +189,7 @@ h1 b{color:var(--gold);font-weight:700}
  <p class="sec-p">Lance cada valor recolhido. Lucro da casa = rake + capilé + bebidas vendidas. O jackpot é um fundo separado e passa para a próxima sessão.</p>
  <div class="hsum">
   <div><small>Lucro da casa</small><div class="num" id="hLucro">0</div><small id="hBreak" style="margin-top:4px"></small></div>
-  <div><small>Fundo do jackpot</small><div class="num" id="hJack">0</div></div>
+  <div><small>Fundo do jackpot</small><div class="num" id="hJack">0</div><small id="hJackDia" style="margin-top:4px"></small></div>
  </div>
  <div id="houseCards"></div>
 </div>
@@ -354,6 +368,7 @@ function render(){
     <label>Fichas finais (R$)<input type="number" inputmode="decimal" step="any" data-f="final" placeholder="Ao sair" value="${esc(p.final)}"></label>
     <label>Saída<input type="time" data-f="end" value="${esc(p.end||'')}"></label>
    </div>
+   ${p.final===''||p.final==null?'':(()=>{const co=num(p.final)-totalIn(p);return `<div class="co">Cashout (sem consumo): <b class="${co>0?'w':co<0?'l':''}">${co>0?'+':co<0?'−':''}R$ ${fmt(Math.abs(co))}</b><span>${fmt(num(p.final))} finais − ${fmt(totalIn(p))} pegas</span></div>`})()}
    <div class="buys">
     <h3><span>Compras de fichas (assinadas)</span><button type="button" class="gold" data-a="rebuy">+ Comprar fichas</button></h3>
     ${(()=>{const last=p.buys.length-1;return p.buys.map((b,i)=>`<div class="by${b.x?' cx':''}">
@@ -382,15 +397,32 @@ function render(){
  $('sPl').textContent=S.players.length;$('sIn').textContent=fmt(ins);
  $('sW').textContent=fmt(w);$('sL').textContent=fmt(l);
  const all=S.players.length&&done===S.players.length,diff=fin-ins;
- $('bal').textContent=!S.players.length?'':all?(Math.abs(diff)<.005?'✓ Mesa fechada: fichas batem certinho.':`Atenção: diferença de R$ ${fmt(diff)} entre fichas finais e fichas pegas.`):`${done} de ${S.players.length} já fecharam as fichas.`;
+ $('bal').textContent='';
+ renderConf();
  $('bal2').textContent=`Casa: R$ ${fmt(hsum('rake')+hsum('cap')+bebidas())} · Jackpot: R$ ${fmt(hsum('jack'))}`;
 }
 
+function renderConf(){
+ const c=calc(S),el=$('conf');
+ if(!c.players.length){el.hidden=true;return}
+ el.hidden=false;
+ const rows=`<dl><dt>Fichas pegas (compras assinadas)</dt><dd>R$ ${fmt(c.tin)}</dd>
+  <dt>Fichas finais dos jogadores</dt><dd>R$ ${fmt(c.finT)}</dd><dt>Rake</dt><dd>R$ ${fmt(c.rake)}</dd><dt>Capilé</dt><dd>R$ ${fmt(c.cap)}</dd><dt>Jackpot do dia</dt><dd>R$ ${fmt(c.jackDia)}</dd>
+  <dt class="t">Finais + rake + capilé + jackpot</dt><dd class="t">R$ ${fmt(c.conta)}</dd></dl>`;
+ const ok=Math.abs(c.diff)<.005;
+ if(c.open){el.className='conf';el.innerHTML=`<h3>Conferência da mesa</h3><p>Falta fechar as fichas de ${c.open} jogador${c.open>1?'es':''}. A conta final aparece quando todos fecharem.</p>`+rows;return}
+ if(ok){el.className='conf ok';el.innerHTML=`<h3>✓ Mesa batendo certinho</h3><p>Tudo o que entrou em fichas foi contado.</p>`+rows;return}
+ el.className='conf bad';
+ el.innerHTML=c.diff>0
+  ?`<h3>⚠ Faltando R$ ${fmt(c.diff)}</h3><p>Entraram R$ ${fmt(c.tin)} em fichas, mas só R$ ${fmt(c.conta)} foram contados. Confira fichas finais, rake, capilé e jackpot.</p>`+rows
+  :`<h3>⚠ Sobrando R$ ${fmt(-c.diff)}</h3><p>Foram contados R$ ${fmt(c.conta)}, mais do que os R$ ${fmt(c.tin)} vendidos em fichas. Pode ter ficha sem compra lançada, ficha final digitada a mais, ou rake/capilé/jackpot lançado a mais.</p>`+rows;
+}
 const hm=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 function renderHouse(){
  $('hLucro').textContent='R$ '+fmt(hsum('rake')+hsum('cap')+bebidas());
  $('hBreak').textContent=`Rake R$ ${fmt(hsum('rake'))} · Capilé R$ ${fmt(hsum('cap'))} · Bebidas R$ ${fmt(bebidas())}`;
  $('hJack').textContent='R$ '+fmt(hsum('jack'));
+ $('hJackDia').textContent='Entrou hoje: R$ '+fmt(calc(S).jackDia);
  $('houseCards').innerHTML=HOUSE.map(h=>{const L=S.house[h.k];return `<section class="hc" data-h="${h.k}">
   <div class="hc-h"><h2>${h.t}</h2><span class="num">R$ ${fmt(hsum(h.k))}</span></div>
   <div class="hc-in${h.k==='jack'?' j':''}"><input type="number" inputmode="decimal" step="any" min="0" placeholder="Valor (R$)" aria-label="Valor ${h.t}" id="hv-${h.k}"><button type="button" class="gold" data-ha="add">Lançar</button>${h.k==='jack'?'<button type="button" class="pay" data-ha="pay">Pagar</button>':''}</div>
@@ -426,7 +458,7 @@ $('sessDate').addEventListener('change',e=>{S.date=e.target.value;save()});
 const byEl=el=>S.players.find(p=>p.id===el.closest('[data-id]')?.dataset.id);
 $('list').addEventListener('change',e=>{
  const f=e.target.dataset.f,p=byEl(e.target);if(!f||!p)return;
- {p[f]=e.target.value;if(f==='final'&&e.target.value!==''&&!p.end)p.end=nowT()}
+ {p[f]=e.target.value;if(f==='final'&&e.target.value!=='')p.end=nowT()}
  save();render();
 });
 $('list').addEventListener('click',e=>{
@@ -478,6 +510,9 @@ $('copyBtn').addEventListener('click',async()=>{
  const tot={};S.players.forEach(p=>(p.cons||[]).forEach(c=>{const n=c.n.trim();if(n&&num(c.q)>0)tot[n]=(tot[n]||0)+num(c.q)}));
  if(Object.keys(tot).length)lines.push('','Consumo total: '+Object.entries(tot).map(([n,q])=>`${q}x ${n}`).join(', '));
  lines.push('',`Total pego: R$ ${$('sIn').textContent} | Lucro: R$ ${$('sW').textContent} | Devendo: R$ ${$('sL').textContent}`);
+ {const c=calc(S);lines.push('','CASHOUT (sem consumo): '+c.players.map(p=>`${p.name} ${p.co==null?'em jogo':(p.co>0?'+':'')+fmt(p.co)}`).join(' | '),
+  '',`CONFERÊNCIA — Fichas pegas R$ ${fmt(c.tin)} | Finais R$ ${fmt(c.finT)} + Rake R$ ${fmt(c.rake)} + Capilé R$ ${fmt(c.cap)} + Jackpot do dia R$ ${fmt(c.jackDia)} = R$ ${fmt(c.conta)}`,
+  c.open?`(faltam ${c.open} jogador(es) fechar)`:Math.abs(c.diff)<.005?'✓ Mesa batendo':c.diff>0?`⚠ FALTANDO R$ ${fmt(c.diff)}`:`⚠ SOBRANDO R$ ${fmt(-c.diff)}`)}
  lines.push('',`CASA — Rake: R$ ${fmt(hsum('rake'))} | Capilé: R$ ${fmt(hsum('cap'))} | Bebidas: R$ ${fmt(bebidas())} | Lucro da casa: R$ ${fmt(hsum('rake')+hsum('cap')+bebidas())}`,`Jackpot (fundo): R$ ${fmt(hsum('jack'))}`);
  if(S.stock.length)lines.push('','ESTOQUE — '+S.stock.map(x=>`${x.n}: ${fmt(num(x.q)-used(x.n))}`).join(' | '));
  const b=$('copyBtn');try{await navigator.clipboard.writeText(lines.join('\n'));b.textContent='Copiado ✓'}catch(e){b.textContent='Não foi possível copiar'}
@@ -533,10 +568,14 @@ function calc(X){
   const tin=buys.reduce((a,b)=>a+(b.x?0:num(b.v)),0);
   const cons=(p.cons||[]).filter(c=>String(c.n||'').trim()&&num(c.q)>0).map(c=>({n:String(c.n).trim(),q:num(c.q),p:price(c.n),t:num(c.q)*price(c.n)}));
   const ct=cons.reduce((a,c)=>a+c.t,0),fin=p.final===''||p.final==null?null:num(p.final),r=fin==null?null:fin-tin-ct;
-  return {name:p.name,start:p.start||'',end:p.end||'',buys,tin,fin,cons,ct,r,st:r==null?'Em jogo':r>0?'Lucro':r<0?'Devendo':'Zerado',sig:p.sig||''}});
+  return {name:p.name,start:p.start||'',end:p.end||'',buys,tin,fin,co:fin==null?null:fin-tin,cons,ct,r,st:r==null?'Em jogo':r>0?'Lucro':r<0?'Devendo':'Zerado',sig:p.sig||''}});
  const hs=k=>((X.house||{})[k]||[]).reduce((a,e)=>a+num(e.v),0);
  const usedN=n=>players.reduce((a,p)=>a+p.cons.filter(c=>key(c.n)===key(n)).reduce((b,c)=>b+c.q,0),0);
- return {date:X.date||today(),players,house:X.house||{},rake:hs('rake'),cap:hs('cap'),jack:hs('jack'),
+ const jackDia=((X.house||{}).jack||[]).filter(e=>e.note!=='saldo anterior').reduce((a,e)=>a+num(e.v),0);
+ const tin=players.reduce((a,p)=>a+p.tin,0),finT=players.reduce((a,p)=>a+(p.fin||0),0),open=players.filter(p=>p.fin==null).length;
+ const conta=finT+hs('rake')+hs('cap')+jackDia,diff=tin-conta;
+ return {date:X.date||today(),players,house:X.house||{},rake:hs('rake'),cap:hs('cap'),jack:hs('jack'),jackDia,finT,open,conta,diff,
+  coPos:players.reduce((a,p)=>a+(p.co>0?p.co:0),0),coNeg:players.reduce((a,p)=>a+(p.co<0?-p.co:0),0),
   bebidas:players.reduce((a,p)=>a+p.ct,0),tin:players.reduce((a,p)=>a+p.tin,0),
   luc:players.reduce((a,p)=>a+(p.r>0?p.r:0),0),dev:players.reduce((a,p)=>a+(p.r<0?-p.r:0),0),
   stock:st.map(x=>{const u=usedN(x.n);return {n:x.n,p:num(x.p),q:num(x.q),u,sobra:num(x.q)-u}})};
@@ -552,16 +591,19 @@ async function makeXls(X){
  const c=calc(X),wb=XLSX.utils.book_new();
  const add=(name,rows,w)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name)};
  add('Jogadores',[['Alee Clubs — '+br(c.date)],[],
-  ['Jogador','Início','Saída','Fichas pegas (R$)','Fichas finais (R$)','Consumo (R$)','Resultado (R$)','Situação','Valor (R$)','Assinou saída'],
-  ...c.players.map(p=>[p.name,p.start,p.end,p.tin,p.fin??'',p.ct,p.r??'',p.st,p.r==null?'':Math.abs(p.r),p.sig?'Sim':'Não']),
-  [],['Totais','','',c.tin,'',c.bebidas,'','','',''],['Total no lucro','','','','','','','',c.luc],['Total devendo','','','','','','','',c.dev]],
-  [22,8,8,16,16,13,14,11,11,12]);
+  ['Jogador','Início','Saída','Fichas pegas (R$)','Fichas finais (R$)','Cashout sem consumo (R$)','Consumo (R$)','Resultado (R$)','Situação','Valor (R$)','Assinou saída'],
+  ...c.players.map(p=>[p.name,p.start,p.end,p.tin,p.fin??'',p.co??'',p.ct,p.r??'',p.st,p.r==null?'':Math.abs(p.r),p.sig?'Sim':'Não']),
+  [],['Totais','','',c.tin,c.finT,c.finT-c.tin,c.bebidas,'','','',''],['Total no lucro','','','','','','','','',c.luc],['Total devendo','','','','','','','','',c.dev]],
+  [22,8,8,16,16,20,13,14,11,11,12]);
+ add('Conferência',[['Conferência da mesa — '+br(c.date)],[],['Item','Valor (R$)'],['Fichas pegas (compras assinadas)',c.tin],[],
+  ['Fichas finais dos jogadores',c.finT],['Rake',c.rake],['Capilé',c.cap],['Jackpot do dia',c.jackDia],['Total contado',c.conta],[],
+  ['Diferença (pegas − contado)',c.diff],['Situação',c.open?`Faltam ${c.open} jogador(es) fechar`:Math.abs(c.diff)<.005?'Batendo':c.diff>0?'Faltando':'Sobrando']],[34,14]);
  add('Compras de fichas',[['Jogador','Nº','Horário','Valor (R$)','Assinada','Situação'],
   ...c.players.flatMap(p=>p.buys.map((b,i)=>[p.name,i+1,b.t?hm(b.t):'',num(b.v),b.sig?'Sim':'Não',b.x?'Cancelada às '+hm(b.x):'Válida']))],[22,5,9,12,9,20]);
  add('Consumo',[['Jogador','Item','Qtd','Valor un. (R$)','Total (R$)'],...c.players.flatMap(p=>p.cons.map(x=>[p.name,x.n,x.q,x.p,x.t])),[],['Total','','','',c.bebidas]],[22,18,6,14,12]);
  add('Casa',[['Lançamento','Horário','Valor (R$)','Obs.'],
   ...[['rake','Rake'],['cap','Capilé'],['jack','Jackpot']].flatMap(([k,t])=>(c.house[k]||[]).map(e=>[t,e.t?hm(e.t):'',num(e.v),e.note||''])),
-  [],['Rake','',c.rake],['Capilé','',c.cap],['Bebidas vendidas','',c.bebidas],['Lucro da casa','',c.rake+c.cap+c.bebidas],['Fundo do jackpot','',c.jack]],[18,9,12,16]);
+  [],['Rake','',c.rake],['Capilé','',c.cap],['Bebidas vendidas','',c.bebidas],['Lucro da casa','',c.rake+c.cap+c.bebidas],['Jackpot do dia','',c.jackDia],['Fundo do jackpot','',c.jack]],[18,9,12,16]);
  add('Estoque',[['Bebida','Valor (R$)','Estoque inicial','Consumido','Sobrou'],...c.stock.map(x=>[x.n,x.p,x.q,x.u,x.sobra])],[20,11,14,11,9]);
  XLSX.writeFile(wb,fname(c,'xlsx'));
 }
@@ -583,9 +625,14 @@ async function makePdf(X){
  const base={theme:'grid',margin:{left:14,right:14},styles:{fontSize:9,cellPadding:2},headStyles:{fillColor:green,textColor:255},alternateRowStyles:{fillColor:[248,246,240]}};
  const next=()=>{y=doc.lastAutoTable.finalY+9};
  title('Jogadores');
- doc.autoTable({...base,startY:y,head:[['Jogador','Início','Saída','Fichas pegas','Fichas finais','Consumo','Resultado','Situação']],
-  body:c.players.map(p=>[T(p.name),p.start,p.end,R(p.tin),p.fin==null?'-':R(p.fin),p.ct?'- '+R(p.ct):'-',p.r==null?'-':(p.r<0?'- ':'')+R(Math.abs(p.r)),p.st]),
-  didParseCell:d=>{if(d.section==='body'&&d.column.index===7){const v=d.cell.raw;d.cell.styles.fontStyle='bold';d.cell.styles.textColor=v==='Lucro'?[15,122,74]:v==='Devendo'?[198,40,52]:[60,60,60]}}});next();
+ doc.autoTable({...base,styles:{fontSize:8,cellPadding:1.6},startY:y,head:[['Jogador','Início','Saída','Fichas pegas','Fichas finais','Cashout','Consumo','Resultado','Situação']],
+  body:c.players.map(p=>[T(p.name),p.start,p.end,R(p.tin),p.fin==null?'-':R(p.fin),p.co==null?'-':(p.co<0?'- ':p.co>0?'+ ':'')+R(Math.abs(p.co)),p.ct?'- '+R(p.ct):'-',p.r==null?'-':(p.r<0?'- ':'')+R(Math.abs(p.r)),p.st]),
+  foot:[['Total','','',R(c.tin),R(c.finT),(c.finT-c.tin<0?'- ':'')+R(Math.abs(c.finT-c.tin)),c.bebidas?'- '+R(c.bebidas):'-','','']],footStyles:{fillColor:[243,239,228],textColor:20,fontStyle:'bold'},
+  didParseCell:d=>{if(d.section==='body'&&d.column.index===8){const v=d.cell.raw;d.cell.styles.fontStyle='bold';d.cell.styles.textColor=v==='Lucro'?[15,122,74]:v==='Devendo'?[198,40,52]:[60,60,60]}}});next();
+ title('Conferência da mesa');
+ {const st=c.open?`Faltam ${c.open} jogador(es) fechar`:Math.abs(c.diff)<.005?'Batendo certinho':c.diff>0?'FALTANDO '+R(c.diff):'SOBRANDO '+R(-c.diff);
+ doc.autoTable({...base,startY:y,head:[['Item','Valor']],body:[['Fichas pegas (compras assinadas)',R(c.tin)],['Fichas finais dos jogadores',R(c.finT)],['Rake',R(c.rake)],['Capilé',R(c.cap)],['Jackpot do dia',R(c.jackDia)],['Finais + rake + capilé + jackpot',R(c.conta)],['Resultado da conferência',st]].map(r=>r.map(T)),
+  didParseCell:d=>{if(d.section==='body'&&d.row.index>=5){d.cell.styles.fontStyle='bold';if(d.row.index===6)d.cell.styles.textColor=c.open?[60,60,60]:Math.abs(c.diff)<.005?[15,122,74]:[198,40,52]}}});next()}
  title('Compras de fichas (com assinatura)');
  const imgs=[];
  doc.autoTable({...base,startY:y,head:[['Jogador','Nº','Horário','Valor','Assinatura','Situação']],
@@ -596,7 +643,7 @@ async function makePdf(X){
  const cons=c.players.flatMap(p=>p.cons.map(x=>[T(p.name),T(x.n),x.q,x.p?R(x.p):'-',x.t?R(x.t):'-']));
  if(cons.length){title('Consumo');doc.autoTable({...base,startY:y,head:[['Jogador','Item','Qtd','Valor un.','Total']],body:cons,foot:[['Total','','','',R(c.bebidas)]],footStyles:{fillColor:[243,239,228],textColor:20,fontStyle:'bold'}});next()}
  title('Caixa da casa');
- doc.autoTable({...base,startY:y,head:[['Item','Valor']],body:[['Rake',R(c.rake)],['Capilé',R(c.cap)],['Bebidas vendidas',R(c.bebidas)],['Lucro da casa',R(c.rake+c.cap+c.bebidas)],['Fundo do jackpot',R(c.jack)]].map(r=>r.map(T)),
+ doc.autoTable({...base,startY:y,head:[['Item','Valor']],body:[['Rake',R(c.rake)],['Capilé',R(c.cap)],['Bebidas vendidas',R(c.bebidas)],['Lucro da casa',R(c.rake+c.cap+c.bebidas)],['Jackpot do dia',R(c.jackDia)],['Fundo do jackpot',R(c.jack)]].map(r=>r.map(T)),
   didParseCell:d=>{if(d.section==='body'&&d.row.index===3)d.cell.styles.fontStyle='bold'}});next();
  if(c.stock.length){title('Estoque');doc.autoTable({...base,startY:y,head:[['Bebida','Valor','Estoque inicial','Consumido','Sobrou']],body:c.stock.map(x=>[T(x.n),x.p?R(x.p):'-',fmt(x.q),fmt(x.u),fmt(x.sobra)])});next()}
  const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(130);doc.text(T(`Alee Clubs - ${br(c.date)} - pagina ${i} de ${n}`),14,290)}
