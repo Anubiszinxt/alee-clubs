@@ -174,6 +174,23 @@ h1 b{color:var(--gold);font-weight:700}
 .foot button{flex:1 1 160px}
 .note{font-size:13px;color:var(--mute);margin-top:4px;margin-bottom:40px}
 </style>
+<style>
+.srch{position:sticky;top:62px;z-index:4;display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:0 6px 0 12px;margin:0 0 12px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.srch:focus-within{border-color:var(--gold)}
+.srch svg{flex:none;color:var(--mute)}
+.srch input{border:0;background:transparent;padding:8px 4px}
+.srch input:focus-visible{outline:none}
+.srch input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.srch button{flex:none;min-height:36px;width:36px;padding:0;background:transparent;color:var(--mute);font-size:20px}
+.srch button[hidden]{display:none}
+.scount{font-size:13px;color:var(--mute);margin:-6px 0 10px}
+</style>
+ <div class="srch" role="search">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+  <input id="q" type="search" placeholder="Buscar jogador pelo nome" aria-label="Buscar jogador pelo nome" autocomplete="off" enterkeyhint="search">
+  <button type="button" id="qClear" aria-label="Limpar busca" hidden>×</button>
+ </div>
+ <p class="scount" id="qCount"></p>
  <section id="list" aria-live="polite"></section>
 </div>
 
@@ -351,6 +368,7 @@ const DRINKS=['Cerveja','Refrigerante','Água','Energético'];
 const HOUSE=[{k:'rake',t:'Rake',q:[5,10,20]},{k:'cap',t:'Capilé',q:[10,20,50]},{k:'jack',t:'Jackpot',q:[2,5,10]}];
 document.body.insertAdjacentHTML('beforeend','<datalist id="drinks"></datalist>');
 const key=n=>String(n||'').trim().toLowerCase();
+const norm=n=>key(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function fix(){S.players=S.players||[];S.players.forEach(p=>{p.buys=(p.buys||[]).map(b=>typeof b==='object'&&b?b:{v:num(b),t:0,sig:''})});S.house=S.house||{};HOUSE.forEach(h=>S.house[h.k]=S.house[h.k]||[]);S.stock=S.stock||[];S.tab=S.tab||'jog'}
 const hsum=k=>S.house[k].reduce((a,e)=>a+num(e.v),0);
 const used=n=>S.players.reduce((a,p)=>a+(p.cons||[]).filter(c=>key(c.n)===key(n)).reduce((b,c)=>b+num(c.q),0),0);
@@ -401,8 +419,12 @@ function render(){
  $('drinks').innerHTML=[...new Set(quickList().concat(DRINKS,['Suco','Dose','Café','Lanche']))].map(d=>`<option value="${esc(d)}">`).join('');
  renderHouse();renderStock();
  const L=$('list');
+ const qn=norm($('q').value),shown=qn?S.players.filter(p=>norm(p.name).includes(qn)):S.players;
+ $('qClear').hidden=!qn;
+ $('qCount').textContent=qn?`${shown.length} de ${S.players.length} jogador${S.players.length>1?'es':''}`:'';
  if(!S.players.length){L.innerHTML='<div class="empty">Nenhum jogador ainda. Adicione o primeiro acima.</div>'}
- else L.innerHTML=S.players.map(p=>{
+ else if(!shown.length){L.innerHTML=`<div class="empty">Nenhum jogador com “${esc($('q').value.trim())}”.</div>`}
+ else L.innerHTML=shown.map(p=>{
   const r=result(p),cls=r==null?'':r>0?'win':r<0?'loss':'';
   const lbl=r==null?(consCost(p)?'Em jogo · consumo −R$ '+fmt(consCost(p)):'Em jogo'):r>0?'Lucro R$ '+fmt(r):r<0?'Devendo R$ '+fmt(-r):'Zerado';
   return `<article class="p ${cls}" data-id="${p.id}">
@@ -534,6 +556,8 @@ $('paySave').onclick=()=>{
  $('payModal').classList.remove('on');save();render();
 };
 function ask(text,yes){$('askText').textContent=text;$('askModal').classList.add('on');$('askYes').onclick=()=>{$('askModal').classList.remove('on');yes()}}
+$('q').addEventListener('input',()=>render());
+$('qClear').addEventListener('click',()=>{$('q').value='';render();$('q').focus()});
 $('askNo').onclick=()=>$('askModal').classList.remove('on');
 
 $('nTime').value=nowT();
