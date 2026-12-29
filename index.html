@@ -30,6 +30,31 @@ button{min-height:44px;border:0;border-radius:10px;padding:8px 14px;font-weight:
 </style>
 </head>
 <body>
+<style>
+#gate{position:fixed;inset:0;z-index:60;background:radial-gradient(120% 90% at 50% 0%,#0f4d3a,#0b3d2e 55%,#062419);color:#fff;display:grid;place-items:center;padding:20px;overflow:auto}
+#gate[hidden]{display:none}
+.gc{width:min(420px,100%)}
+.gl{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:22px}
+.gl .gchip{width:52px;height:52px;border-radius:50%;background:repeating-conic-gradient(#d6323a 0 30deg,#fff 30deg 60deg);display:grid;place-items:center}
+.gl .gchip::after{content:"A";width:34px;height:34px;border-radius:50%;background:#d6323a;border:2px dashed #fff;display:grid;place-items:center;color:#e7b84a;font:700 20px Oswald,sans-serif}
+.gl h1{margin:0;font:700 40px/1 Oswald,Impact,sans-serif}.gl h1 b{color:#e7b84a}
+.gbox{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:18px}
+.gbox h2{margin:0 0 6px;font:700 24px/1.15 Oswald,sans-serif}
+.gbox p{margin:0 0 12px;color:#d6e6de;font-size:15px}
+.gbox label{display:grid;gap:4px;font-size:13px;font-weight:600;color:#cfe3d9;margin-bottom:10px}
+.gbox input{background:rgba(255,255,255,.95);color:#10231c;border-color:transparent}
+.gbox button{width:100%;margin-top:6px}
+.gbox .g2{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.3)}
+.gerr{color:#ff9aa1;font-weight:600;font-size:14px;min-height:1.2em;margin:4px 0}
+.glink[hidden]{display:none}.glink{display:block;text-align:center;margin-top:14px;color:#cfe3d9;font-size:14px}
+.gprice{font:700 34px Oswald,sans-serif;color:#e7b84a;margin:4px 0 10px}
+</style>
+<div id="gate" role="dialog" aria-modal="true" aria-label="Entrar no Alee Clubs">
+ <div class="gc">
+  <div class="gl"><div class="gchip" aria-hidden="true"></div><h1>Alee <b>Clubs</b></h1></div>
+  <div class="gbox" id="gBody"><p>Carregando…</p></div>
+ </div>
+</div>
 
 <style>
 header{padding-top:max(22px,env(safe-area-inset-top))!important;background:radial-gradient(120% 140% at 50% 0%,var(--felt2),var(--felt) 60%,#062419);color:#fff;padding:22px 0 26px;border-bottom:4px solid var(--gold)}
@@ -76,11 +101,20 @@ h1 b{color:var(--gold);font-weight:700}
   <div class="bal2" id="bal2"></div>
  </div>
 </header>
+<style>
+#subBar{background:#b8860b;color:#1d1400;font-weight:600;font-size:14px}
+#subBar.red{background:#c62834;color:#fff}
+#subBar[hidden]{display:none}
+#subBar .wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-block:10px}
+#subBar span{flex:1 1 200px}
+#subBar button{min-height:38px;background:#fff;color:#10231c;font-size:14px}
+</style>
+<div id="subBar" hidden role="status"><div class="wrap"><span id="subTxt"></span><button type="button" id="subPay">Pagar agora</button></div></div>
 
 <style>
 .tabs{position:sticky;top:0;z-index:5;background:var(--felt);border-bottom:1px solid rgba(255,255,255,.12)}
-.tabs .wrap{display:flex;gap:6px;padding-block:8px}
-.tabs button{flex:1;background:transparent;color:#cfe3d9;border:1.5px solid rgba(255,255,255,.18);font-size:14px;padding:8px 4px}
+.tabs .wrap{display:flex;gap:6px;padding-block:8px;overflow-x:auto}
+.tabs button[hidden]{display:none}.tabs button{flex:1 0 auto;background:transparent;color:#cfe3d9;border:1.5px solid rgba(255,255,255,.18);font-size:14px;padding:8px 4px}
 .tabs button[aria-selected=true]{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
 .tab[hidden]{display:none}
 .bal2{margin-top:4px;font-size:14px;color:var(--gold);font-weight:600}
@@ -90,6 +124,7 @@ h1 b{color:var(--gold);font-weight:700}
  <button type="button" role="tab" data-tab="casa" aria-selected="false">Casa</button>
  <button type="button" role="tab" data-tab="est" aria-selected="false">Estoque</button>
  <button type="button" role="tab" data-tab="hist" aria-selected="false">Histórico</button>
+ <button type="button" role="tab" data-tab="cli" aria-selected="false" id="tabCli" hidden>Clientes</button>
 </div></nav>
 
 <style>
@@ -170,7 +205,7 @@ h1 b{color:var(--gold);font-weight:700}
 .quick{display:flex;flex-wrap:wrap;gap:6px}
 .quick button{min-height:38px;padding:4px 12px;font-size:14px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;font-weight:600}
 .quick .other{border-style:dashed}
-.foot{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 40px}
+.foot[hidden],.note[hidden],.saved[hidden]{display:none}.foot{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 40px}
 .foot button{flex:1 1 160px}
 .note{font-size:13px;color:var(--mute);margin-top:4px;margin-bottom:40px}
 </style>
@@ -286,6 +321,42 @@ h1 b{color:var(--gold);font-weight:700}
    <label class="file">Restaurar backup<input id="bkFile" type="file" accept=".json,application/json"></label>
   </div>
  </div>
+ <div class="hc" style="margin-bottom:30px">
+  <div class="hc-h"><h2>Sua conta</h2></div>
+  <p style="margin:6px 0 10px;color:var(--mute);font-size:14px">Conectado como <b id="acctLogin"></b>. <span id="acctSub"></span></p>
+  <button type="button" class="ghost" id="logoutBtn" style="width:100%">Sair da conta</button>
+ </div>
+</div>
+
+<style>
+.cli-add{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.cli-add .full{grid-column:1/-1}
+.cli-add .chk{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink)}
+.cli-add .chk input{width:22px;height:22px;min-height:0}
+.ck{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--win);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.ck.warn{border-left-color:var(--gold)}.ck.bad{border-left-color:var(--loss)}.ck.off{border-left-color:#888}
+.ck-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ck-h h3{margin:0;font:700 20px Oswald,sans-serif}
+.ck-h .tag{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--bg)}
+.ck.bad .tag{color:var(--loss)}.ck.warn .tag{color:#b8860b}.ck .tag.ok{color:var(--win)}
+.ck p{margin:4px 0 8px;font-size:14px;color:var(--mute)}
+.ck .row{display:flex;flex-wrap:wrap;gap:6px}.ck .row button{flex:1 1 120px;min-height:40px;font-size:14px}
+.cinfo{font-size:14px;color:var(--mute);margin:-4px 0 12px}
+</style>
+<div class="tab" id="t-cli" hidden>
+ <h2 class="sec-h">Clientes</h2>
+ <p class="sec-p">Crie o login e a senha de cada cliente. Ele só usa o app enquanto a mensalidade estiver em dia; depois do vencimento tem 3 dias de tolerância e então bloqueia.</p>
+ <form class="st-add cli-add" id="cliForm" autocomplete="off">
+  <label class="full">Nome do cliente<input id="cNome" required placeholder="Ex.: Clube do Zé"></label>
+  <label>Login<input id="cLogin" required placeholder="ex.: clubedoze" autocapitalize="none" autocomplete="off"></label>
+  <label>Senha<input id="cSenha" required minlength="6" placeholder="mín. 6 caracteres" autocomplete="new-password"></label>
+  <label>WhatsApp<input id="cTel" inputmode="tel" placeholder="(11) 99999-9999"></label>
+  <label>CPF (cobrança automática)<input id="cCpf" inputmode="numeric" placeholder="só números"></label>
+  <label class="chk full"><input type="checkbox" id="cPago"> Já pagou o primeiro mês (libera 30 dias agora)</label>
+  <button class="gold full" type="submit" id="cBtn">+ Criar cliente</button>
+ </form>
+ <p class="cinfo" id="cliInfo"></p>
+ <div id="cliList"><div class="empty">Carregando clientes…</div></div>
 </div>
 
  <div class="foot">
@@ -342,6 +413,25 @@ canvas{width:100%;height:220px;background:#fff;border:1.5px solid var(--line);bo
   </div>
  </div>
 </div>
+<div class="modal" id="prModal" role="dialog" aria-modal="true" aria-labelledby="prTitle">
+ <div class="mb">
+  <h2 id="prTitle"></h2>
+  <label class="ml" style="display:grid;gap:4px"><span id="prLabel"></span><input id="prVal" autocomplete="off"></label>
+  <p id="prErr" style="margin:6px 0 0;color:var(--loss);font-size:14px;font-weight:600"></p>
+  <div class="mbtn"><button class="ghost" id="prNo" type="button">Cancelar</button><button class="gold" id="prYes" type="button">Salvar</button></div>
+ </div>
+</div>
+<div class="modal" id="lkModal" role="dialog" aria-modal="true" aria-labelledby="lkTitle">
+ <div class="mb">
+  <h2 id="lkTitle">Link de pagamento</h2>
+  <p id="lkUrl" style="word-break:break-all;font-size:14px;background:var(--bg);padding:10px;border-radius:10px;margin:0 0 10px"></p>
+  <div class="mbtn" style="flex-direction:column">
+   <button class="gold" id="lkCopy" type="button">Copiar link</button>
+   <a class="ghost" id="lkWa" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:44px;border:1.5px solid var(--line);border-radius:10px;font-weight:700;color:var(--ink);text-decoration:none">Enviar no WhatsApp</a>
+   <button class="ghost" id="lkClose" type="button">Fechar</button>
+  </div>
+ </div>
+</div>
 <div class="modal" id="askModal" role="dialog" aria-modal="true">
  <div class="mb">
   <h2 id="askText">Tem certeza?</h2>
@@ -354,7 +444,8 @@ canvas{width:100%;height:220px;background:#fff;border:1.5px solid var(--line);bo
 
 <script>
 {
-const KEY='aleeClubs.v1';
+let KEY='aleeClubs.v1',DBN='alee-clubs';
+
 const $=id=>document.getElementById(id);
 const pad2=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
@@ -379,7 +470,8 @@ const bebidas=()=>S.players.reduce((a,p)=>a+consCost(p),0);
 
 /* armazenamento: localStorage + IndexedDB (cópia e histórico) */
 let dbP=null;
-function db(){return dbP||(dbP=new Promise((res,rej)=>{if(!self.indexedDB)return rej(new Error('sem idb'));const r=indexedDB.open('alee-clubs',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('hist'))d.createObjectStore('hist',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+function db(){return dbP||(dbP=openDB(DBN))}
+function openDB(name){return new Promise((res,rej)=>{if(!self.indexedDB)return rej(new Error('sem idb'));const r=indexedDB.open(name,1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('hist'))d.createObjectStore('hist',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function idb(store,mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>res(q&&'result' in q?q.result:undefined);t.onerror=t.onabort=()=>rej(t.error)})}
 const idbPut=(st,v,k)=>idb(st,'readwrite',s=>k===undefined?s.put(v):s.put(v,k));
 const idbGet=(st,k)=>idb(st,'readonly',s=>s.get(k));
@@ -387,10 +479,12 @@ const idbAll=st=>idb(st,'readonly',s=>s.getAll());
 const idbDel=(st,k)=>idb(st,'readwrite',s=>s.delete(k));
 let saveT=0,lastOk=0;
 function save(){
+ S._ts=Date.now();
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ pushCloud();
  clearTimeout(saveT);saveT=setTimeout(()=>idbPut('kv',JSON.parse(JSON.stringify(S)),'cur').then(()=>{lastOk=Date.now();showSaved()}).catch(()=>{}),300);
 }
-function showSaved(){const m=$('savedMsg');if(m)m.textContent=lastOk?'✓ Salvo neste aparelho às '+hm(lastOk):''}
+function showSaved(){const m=$('savedMsg');if(!m)return;m.textContent=cloudAt?'✓ Salvo na nuvem às '+hm(cloudAt):lastOk?'✓ Salvo neste aparelho às '+hm(lastOk)+(UID?' · envia pra nuvem quando tiver internet':''):''}
 async function load(d){
  if(d&&d.players){S=d;return}
  let got=null;
@@ -414,7 +508,9 @@ function render(){
  fix();
  $('sessDate').value=S.date||today();
  document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
- ['jog','casa','est','hist'].forEach(t=>$('t-'+t).hidden=t!==S.tab);
+ if(S.tab==='cli'&&!ME?.is_admin)S.tab='jog';
+ ['jog','casa','est','hist','cli'].forEach(t=>$('t-'+t).hidden=t!==S.tab);
+ document.querySelectorAll('.foot,#savedMsg,.note').forEach(e=>e.hidden=S.tab==='cli');
  if(S.tab==='hist')renderHist();
  $('drinks').innerHTML=[...new Set(quickList().concat(DRINKS,['Suco','Dose','Café','Lanche']))].map(d=>`<option value="${esc(d)}">`).join('');
  renderHouse();renderStock();
@@ -645,7 +741,9 @@ $('newBtn').addEventListener('click',()=>{
  const open=S.players.filter(p=>result(p)==null).length;
  ask((open?`Ainda tem ${open} jogador(es) sem fichas finais. `:'')+'Encerrar a noite? Ela vai para o Histórico (com PDF e Excel). Jogadores, rake e capilé zeram, o jackpot continua e o estoque desconta o consumido.',async()=>{
   fix();const snap=JSON.parse(JSON.stringify(S));delete snap.tab;
-  try{await idbPut('hist',{id:Date.now(),closed:Date.now(),data:snap})}catch(e){toast('Não consegui guardar no histórico. Baixe o PDF/Excel antes.');return}
+  const he={id:Date.now(),closed:Date.now(),data:snap};
+  try{await idbPut('hist',he)}catch(e){toast('Não consegui guardar no histórico. Baixe o PDF/Excel antes.');return}
+  pushHist(he);
   const j=hsum('jack');
   const stock=S.stock.map(x=>({n:x.n,q:Math.max(0,num(x.q)-used(x.n)),p:x.p}));
   S={date:today(),players:[],house:{rake:[],cap:[],jack:j?[{v:j,t:Date.now(),note:'saldo anterior'}]:[]},stock,tab:'hist'};save();render();toast('Noite guardada no Histórico ✓');
@@ -665,7 +763,7 @@ $('histList').addEventListener('click',async e=>{
  const h=await idbGet('hist',id).catch(()=>null);if(!h)return;
  if(b.dataset.h==='pdf')runExport(b,()=>makePdf(h.data));
  if(b.dataset.h==='xls')runExport(b,()=>makeXls(h.data));
- if(b.dataset.h==='del')ask('Apagar esta noite do histórico? Não dá para desfazer.',async()=>{await idbDel('hist',id).catch(()=>{});renderHist()});
+ if(b.dataset.h==='del')ask('Apagar esta noite do histórico? Não dá para desfazer.',async()=>{await idbDel('hist',id).catch(()=>{});if(UID)api(`historico?user_id=eq.${UID}&id=eq.${id}`,{method:'DELETE'}).catch(()=>{});renderHist()});
 });
 
 /* backup */
@@ -678,7 +776,7 @@ $('bkFile').addEventListener('change',async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const x=JSON.parse(await f.text());if(x.app!=='alee-clubs'||!x.cur)throw 0;
   ask(`Restaurar o backup de ${new Date(x.saved).toLocaleString('pt-BR')}? A noite atual será trocada pela do backup e o histórico será somado.`,async()=>{
-   for(const h of x.hist||[])await idbPut('hist',h).catch(()=>{});
+   for(const h of x.hist||[]){await idbPut('hist',h).catch(()=>{});pushHist(h)}
    S=x.cur;S.tab='hist';save();render();toast('Backup restaurado ✓')});
  }catch(err){toast('Arquivo de backup inválido')}
 });
@@ -792,7 +890,7 @@ async function makePdf(X){
 $('pdfBtn').addEventListener('click',e=>runExport(e.currentTarget,()=>makePdf(S)));
 $('xlsBtn').addEventListener('click',e=>runExport(e.currentTarget,()=>makeXls(S)));
 
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;save();render();scrollTo({top:0})});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;save();render();scrollTo({top:0});if(S.tab==='cli')loadClientes()});
 
 $('houseCards').addEventListener('click',e=>{
  const b=e.target.closest('[data-ha]');if(!b)return;const k=b.closest('[data-h]').dataset.h,L=S.house[k],a=b.dataset.ha;
@@ -820,7 +918,226 @@ $('stList').addEventListener('change',e=>{const d=e.target.dataset;if(!('sq' in 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const start=async d=>{await load(d);render();try{navigator.storage?.persist?.()}catch(e){}idbPut('kv',JSON.parse(JSON.stringify(S)),'cur').then(()=>{lastOk=Date.now();showSaved()}).catch(()=>{})};
 window.claude?.hot?.snapshot?.(()=>S);
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+/* ================= conta, assinatura e nuvem (Supabase) ================= */
+const SB='https://ycxgeovywekjpmvpitnm.supabase.co',AK='sb_publishable_bxXTGbQ6RjMLhVckuJPzVA_Ss2k7iRF';
+const PRECO_TXT='R$ 89,90',SESSK='alee.sess',MEK='alee.me';
+let SESS=null,ME=null,UID=null,cloudAt=0;
+const loginEmail=l=>String(l||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9._-]/g,'')+'@contas.aleeclubs.app';
+function setSess(j){SESS={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:j.user?.id||SESS?.uid};try{localStorage.setItem(SESSK,JSON.stringify(SESS))}catch(e){}}
+async function authReq(grant,body){
+ const r=await fetch(`${SB}/auth/v1/token?grant_type=${grant}`,{method:'POST',headers:{apikey:AK,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok){const e=new Error(j.error_description||j.msg||j.message||('Erro '+r.status));e.auth=r.status>=400&&r.status<500;throw e}
+ setSess(j);return SESS;
+}
+let refreshing=null;
+async function token(){
+ if(!SESS)throw Object.assign(new Error('Sem sessão'),{auth:true});
+ if(Date.now()>SESS.exp-60000){refreshing=refreshing||authReq('refresh_token',{refresh_token:SESS.rt}).finally(()=>refreshing=null);await refreshing}
+ return SESS.at;
+}
+async function api(path,opt={}){
+ const t=await token();
+ const r=await fetch(`${SB}/rest/v1/${path}`,{...opt,headers:{apikey:AK,Authorization:'Bearer '+t,'Content-Type':'application/json',...(opt.headers||{})}});
+ if(r.status===401)throw Object.assign(new Error('Sessão expirada'),{auth:true});
+ if(!r.ok){const j=await r.json().catch(()=>({}));throw Object.assign(new Error(j.message||('Erro '+r.status)),{status:r.status})}
+ const t2=await r.text();return t2?JSON.parse(t2):null;
+}
+async function fnc(body){
+ const h={apikey:AK,'Content-Type':'application/json'};if(SESS)h.Authorization='Bearer '+await token();
+ const r=await fetch(`${SB}/functions/v1/admin`,{method:'POST',headers:h,body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw Object.assign(new Error(j.error||('Erro '+r.status)),{auth:r.status===401});
+ return j;
+}
+const isoAdd=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad2(x.getMonth()+1)+'-'+pad2(x.getDate())};
+const dDiff=(a,b)=>Math.round((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/864e5);
+const brD=d=>d?d.split('-').reverse().join('/'):'-';
+function acesso(me){
+ if(!me)return{k:'none'};if(me.is_admin)return{k:'ok',admin:true};if(me.bloqueado)return{k:'blocked'};if(!me.pago_ate)return{k:'wait'};
+ const d=dDiff(me.pago_ate,today());if(d>=0)return{k:'ok',left:d};if(d>=-3)return{k:'grace',left:3+d};return{k:'expired'};
+}
+function gShow(html){$('gate').hidden=false;$('gBody').innerHTML=html;document.body.style.overflow='hidden'}
+function gHide(){$('gate').hidden=true;document.body.style.overflow=''}
+async function gLogin(msg){
+ gShow(`<form id="gForm"><h2>Entrar</h2><p>Use o login e a senha que você recebeu.</p>
+  <label>Login<input id="gUser" autocomplete="username" autocapitalize="none" required></label>
+  <label>Senha<input id="gPass" type="password" autocomplete="current-password" required></label>
+  <div class="gerr" id="gErr">${esc(msg||'')}</div>
+  <button class="gold" type="submit" id="gBtn">Entrar</button></form><a class="glink" href="#setup" id="gSetupLink" hidden>Primeiro acesso do dono</a>`);
+ $('gForm').onsubmit=async e=>{e.preventDefault();const b=$('gBtn');b.disabled=true;b.textContent='Entrando…';$('gErr').textContent='';
+  try{await authReq('password',{email:loginEmail($('gUser').value),password:$('gPass').value});await gate()}
+  catch(err){$('gErr').textContent=err.auth?'Login ou senha incorretos.':'Sem conexão. Verifique a internet.';b.disabled=false;b.textContent='Entrar'}};
+ $('gSetupLink').onclick=e=>{e.preventDefault();gSetup()};
+ fnc({acao:'setup_status'}).then(r=>{if(r.disponivel&&$('gSetupLink'))$('gSetupLink').hidden=false}).catch(()=>{});
+}
+function gSetup(){
+ gShow(`<form id="gForm"><h2>Conta do dono</h2><p>Crie o seu login de administrador. Você vai precisar do código de ativação.</p>
+  <label>Código de ativação<input id="sCode" autocapitalize="characters" required></label>
+  <label>Seu nome<input id="sNome" required></label>
+  <label>Login<input id="sUser" autocapitalize="none" autocomplete="username" required></label>
+  <label>Senha (mín. 6)<input id="sPass" type="password" autocomplete="new-password" minlength="6" required></label>
+  <div class="gerr" id="gErr"></div><button class="gold" type="submit" id="gBtn">Criar conta de dono</button>
+  <button class="g2" type="button" id="gBack">Voltar</button></form>`);
+ $('gBack').onclick=()=>{history.replaceState(null,'',location.pathname);gLogin()};
+ $('gForm').onsubmit=async e=>{e.preventDefault();const b=$('gBtn');b.disabled=true;$('gErr').textContent='';
+  try{await fnc({acao:'setup',codigo:$('sCode').value,nome:$('sNome').value,login:$('sUser').value,senha:$('sPass').value});
+   await authReq('password',{email:loginEmail($('sUser').value),password:$('sPass').value});history.replaceState(null,'',location.pathname);await gate()}
+  catch(err){$('gErr').textContent=err.message;b.disabled=false}};
+}
+async function payLink(btn){
+ const t=btn?.textContent;if(btn){btn.disabled=true;btn.textContent='Abrindo…'}
+ try{const r=await fnc({acao:'meu_link'});if(!r.pay_url)throw new Error('Link ainda não disponível. Fale com o suporte.');
+  const a=document.createElement('a');a.href=r.pay_url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+ catch(e){toast(e.message)}
+ if(btn){btn.disabled=false;btn.textContent=t}
+}
+function gBlocked(st,me){
+ const txt={wait:['Falta o primeiro pagamento',`Sua conta <b>${esc(me?.login||'')}</b> está pronta. Pague a primeira mensalidade para liberar o app.`],
+  expired:['Assinatura vencida',`Sua mensalidade venceu em ${brD(me?.pago_ate)} e o acesso foi pausado. Pague para liberar na hora.`],
+  blocked:['Acesso bloqueado','Seu acesso foi bloqueado pelo administrador. Fale com o suporte.'],
+  none:['Conta não encontrada','Fale com o suporte.']}[st.k];
+ const pay=st.k==='wait'||st.k==='expired';
+ gShow(`<h2>${txt[0]}</h2><p>${txt[1]}</p>${pay?`<div class="gprice">${PRECO_TXT}<small style="font-size:16px;color:#cfe3d9"> /mês</small></div><button class="gold" type="button" id="gPay">Pagar agora</button><button class="g2" type="button" id="gRe">Já paguei — verificar</button>`:''}
+  <button class="g2" type="button" id="gOut">Sair</button><div class="gerr" id="gErr"></div>`);
+ if(pay){$('gPay').onclick=e=>payLink(e.currentTarget);$('gRe').onclick=async e=>{e.currentTarget.disabled=true;await gate();const x=$('gErr');if(x&&!$('gate').hidden)x.textContent='Pagamento ainda não confirmado. Pix costuma cair em poucos minutos.'}}
+ $('gOut').onclick=logout;
+}
+function logout(){SESS=null;ME=null;try{localStorage.removeItem(SESSK);localStorage.removeItem(MEK)}catch(e){}location.reload()}
+function subBar(st){
+ const bar=$('subBar');let t='';
+ if(st.k==='grace')t=st.left>0?`Sua mensalidade venceu em ${brD(ME.pago_ate)}. O app será pausado em ${st.left} dia${st.left>1?'s':''}.`:`Sua mensalidade venceu em ${brD(ME.pago_ate)}. Hoje é o último dia antes da pausa.`;
+ else if(st.k==='ok'&&!st.admin&&st.left<=3)t=st.left?`Sua mensalidade vence em ${st.left} dia${st.left>1?'s':''} (${brD(ME.pago_ate)}).`:'Sua mensalidade vence hoje.';
+ bar.hidden=!t;bar.className=st.k==='grace'?'red':'';$('subTxt').textContent=t;
+ $('acctSub').textContent=st.admin?'Conta de dono.':ME?.pago_ate?`Assinatura paga até ${brD(ME.pago_ate)}.`:'';
+}
+async function migrateLegacy(){
+ try{
+  if(localStorage.getItem(KEY))return;
+  const old=localStorage.getItem('aleeClubs.v1');if(old)localStorage.setItem(KEY,old);
+  const L=await openDB('alee-clubs');
+  const get=(st,fn)=>new Promise(res=>{try{const q=fn(L.transaction(st,'readonly').objectStore(st));q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});
+  const H=await get('hist',s=>s.getAll())||[],cur=await get('kv',s=>s.get('cur'));
+  for(const h of H)await idbPut('hist',h).catch(()=>{});
+  if(cur&&!old)await idbPut('kv',cur,'cur').catch(()=>{});
+  L.close();
+ }catch(e){}
+}
+let pushT=0,pushing=false,pend=false;
+function pushCloud(){if(!UID)return;clearTimeout(pushT);pushT=setTimeout(doPush,1200)}
+async function doPush(){
+ if(!UID)return;if(pushing){pend=true;return}pushing=true;
+ try{await api('dados?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:UID,estado:S,atualizado:new Date().toISOString()})});cloudAt=Date.now()}
+ catch(e){cloudAt=0;if(e.auth||e.status===403)recheck()}
+ pushing=false;showSaved();if(pend){pend=false;doPush()}
+}
+function pushHist(h){if(!UID)return;api('historico?on_conflict=user_id,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:UID,id:h.id,closed:h.closed,data:h.data})}).catch(()=>{})}
+async function cloudPull(){
+ try{
+  const r=await api(`dados?user_id=eq.${UID}&select=estado`);const srv=r?.[0]?.estado;
+  if(srv&&srv.players&&num(srv._ts)>num(S._ts)){S=srv;fix();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}idbPut('kv',JSON.parse(JSON.stringify(S)),'cur').catch(()=>{});cloudAt=Date.now()}
+  else if(!srv||num(S._ts)>num(srv._ts))doPush();else cloudAt=Date.now();
+  const ids=((await api(`historico?user_id=eq.${UID}&select=id`))||[]).map(x=>+x.id);
+  const local=await idbAll('hist').catch(()=>[]),lids=new Set(local.map(h=>+h.id)),sids=new Set(ids);
+  const miss=ids.filter(i=>!lids.has(i));
+  for(let i=0;i<miss.length;i+=10){const rows=await api(`historico?user_id=eq.${UID}&id=in.(${miss.slice(i,i+10).join(',')})&select=id,closed,data`);for(const h of rows||[])await idbPut('hist',{id:+h.id,closed:+h.closed,data:h.data}).catch(()=>{})}
+  for(const h of local)if(!sids.has(+h.id))pushHist(h);
+ }catch(e){if(e.auth||e.status===403)recheck()}
+ showSaved();
+}
+async function fetchMe(){const r=await api(`clientes?id=eq.${SESS.uid}&select=*`);const me=r?.[0]||null;try{localStorage.setItem(MEK,JSON.stringify(me))}catch(e){}return me}
+let opened=false;
+async function gate(){
+ try{SESS=SESS||JSON.parse(localStorage.getItem(SESSK)||'null')}catch(e){}
+ if(location.hash==='#setup'&&!SESS)return gSetup();
+ if(!SESS)return gLogin();
+ let me=null,offline=false;
+ try{me=await fetchMe()}
+ catch(e){
+  if(e.auth){SESS=null;try{localStorage.removeItem(SESSK)}catch(_){}return gLogin('Sua sessão expirou. Entre de novo.')}
+  offline=true;try{me=JSON.parse(localStorage.getItem(MEK)||'null')}catch(_){}
+  if(!me||me.id!==SESS.uid)return gShow('<h2>Sem internet</h2><p>Conecte na internet para entrar.</p><button class="gold" type="button" onclick="location.reload()">Tentar de novo</button>');
+ }
+ ME=me;const st=acesso(me);
+ if(st.k!=='ok'&&st.k!=='grace'){opened&&(UID=null);return gBlocked(st,me)}
+ gHide();subBar(st);$('tabCli').hidden=!me.is_admin;$('acctLogin').textContent=me.login;
+ if(!opened){
+  opened=true;UID=me.id;KEY='aleeClubs.u.'+UID;DBN='alee-clubs-'+UID;dbP=null;
+  if(me.is_admin)await migrateLegacy();
+  await start(null);
+  if(!offline)await cloudPull();
+  render();
+ }
+}
+async function recheck(){if(!SESS||!navigator.onLine)return;try{ME=await fetchMe();const st=acesso(ME);if(st.k!=='ok'&&st.k!=='grace')gBlocked(st,ME);else subBar(st)}catch(e){if(e.auth)logout()}}
+setInterval(recheck,30*60e3);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')recheck()});
+addEventListener('online',()=>{pushCloud()});
+$('subPay').onclick=e=>payLink(e.currentTarget);
+$('logoutBtn').onclick=()=>ask('Sair da conta neste aparelho? Seus dados continuam salvos na nuvem.',logout);
+
+/* ---- painel de clientes (dono) ---- */
+let CLI=[];
+function cliStatus(c,hj){
+ if(c.is_admin)return['ok','Dono',''];if(c.bloqueado)return['off','Bloqueado','Você bloqueou este acesso.'];
+ if(!c.pago_ate)return['bad','Aguardando 1º pagamento','Ainda não pagou.'];
+ const d=dDiff(c.pago_ate,hj);
+ if(d>3)return['ok','Em dia',`Pago até ${brD(c.pago_ate)}`];
+ if(d>=0)return['warn',d?`Vence em ${d} dia${d>1?'s':''}`:'Vence hoje',`Pago até ${brD(c.pago_ate)}`];
+ if(d>=-3)return['warn','Atrasado',`Venceu em ${brD(c.pago_ate)} · bloqueia em ${3+d} dia${3+d===1?'':'s'}`];
+ return['bad','Pausado (não pagou)',`Venceu em ${brD(c.pago_ate)}`];
+}
+async function loadClientes(){
+ try{const r=await fnc({acao:'listar'});CLI=r.clientes||[];
+  $('cliInfo').textContent=r.asaas?`Cobrança automática ligada (Asaas) · R$ ${fmt(r.preco)}/mês. Informe o CPF do cliente para gerar a cobrança.`:'Cobrança automática ainda não ligada: por enquanto, libere os dias manualmente com "+30 dias" quando o cliente pagar.';
+  const list=CLI.filter(c=>!c.is_admin);
+  $('cliList').innerHTML=list.length?list.map(c=>{const[cl,tag,info]=cliStatus(c,r.hoje);
+   return `<article class="ck ${cl==='ok'?'':cl}" data-cid="${esc(c.id)}"><div class="ck-h"><h3>${esc(c.nome||c.login)}</h3><span class="tag ${cl==='ok'?'ok':''}">${tag}</span></div>
+   <p>Login: <b>${esc(c.login)}</b>${c.telefone?' · '+esc(c.telefone):''}<br>${info}${c.asaas_sub?' · cobrança automática':''}</p>
+   <div class="row"><button type="button" class="gold" data-ca="lib">+30 dias</button><button type="button" class="ghost" data-ca="link">Link de pagamento</button>
+   <button type="button" class="ghost" data-ca="senha">Trocar senha</button><button type="button" class="ghost" data-ca="login">Trocar login</button>
+   <button type="button" class="ghost" data-ca="blq">${c.bloqueado?'Desbloquear':'Bloquear'}</button><button type="button" class="del" data-ca="del">Apagar</button></div></article>`}).join(''):'<div class="empty">Nenhum cliente ainda. Crie o primeiro acima.</div>';
+ }catch(e){$('cliList').innerHTML=`<div class="empty">${esc(e.message)}</div>`;if(e.auth)logout()}
+}
+function prompt2(title,label,type,val,cb){
+ $('prTitle').textContent=title;$('prLabel').textContent=label;const i=$('prVal');i.type=type||'text';i.value=val||'';$('prErr').textContent='';
+ $('prModal').classList.add('on');i.focus();
+ $('prYes').onclick=async()=>{const b=$('prYes');b.disabled=true;try{await cb(i.value);$('prModal').classList.remove('on')}catch(e){$('prErr').textContent=e.message}b.disabled=false};
+}
+$('prNo').onclick=()=>$('prModal').classList.remove('on');
+function showLink(url,c){
+ $('lkUrl').textContent=url;$('lkTitle').textContent='Link de pagamento — '+(c.nome||c.login);
+ const tel=String(c.telefone||'').replace(/\D/g,''),msg=`Olá! Segue o link da mensalidade do Alee Clubs (${PRECO_TXT}): ${url}\nSeu login: ${c.login}`;
+ $('lkWa').href=`https://wa.me/${tel?(tel.length<=11?'55'+tel:tel):''}?text=${encodeURIComponent(msg)}`;
+ $('lkModal').classList.add('on');
+ $('lkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copiado ✓')}catch(e){toast('Não deu pra copiar')}};
+}
+$('lkClose').onclick=()=>$('lkModal').classList.remove('on');
+$('cliList').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-ca]');if(!b)return;const c=CLI.find(x=>x.id===b.closest('[data-cid]').dataset.cid);if(!c)return;const a=b.dataset.ca;
+ const run=async(body,ok)=>{b.disabled=true;try{const r=await fnc({id:c.id,...body});ok&&toast(typeof ok==='function'?ok(r):ok);await loadClientes();return r}catch(err){toast(err.message)}b.disabled=false};
+ if(a==='lib')ask(`Liberar mais 30 dias para ${c.nome||c.login}?`,()=>run({acao:'liberar',dias:30},r=>'Liberado até '+brD(r.pago_ate)+' ✓'));
+ if(a==='senha')prompt2('Nova senha — '+(c.nome||c.login),'Nova senha (mín. 6)','text','',async v=>{await fnc({acao:'senha',id:c.id,senha:v});toast('Senha trocada ✓')});
+ if(a==='login')prompt2('Novo login — '+(c.nome||c.login),'Novo login (sem espaço)','text',c.login,async v=>{await fnc({acao:'login',id:c.id,login:v});toast('Login trocado ✓');loadClientes()});
+ if(a==='blq')ask(c.bloqueado?`Desbloquear ${c.nome||c.login}?`:`Bloquear ${c.nome||c.login}? Ele perde o acesso na hora.`,()=>run({acao:'bloquear',bloqueado:!c.bloqueado},c.bloqueado?'Desbloqueado ✓':'Bloqueado ✓'));
+ if(a==='del')ask(`Apagar ${c.nome||c.login}? A conta, os dados dele e a assinatura serão apagados. Não dá pra desfazer.`,()=>run({acao:'apagar'},'Cliente apagado'));
+ if(a==='link'){
+  if(c.asaas_sub||c.cpf){b.disabled=true;try{const r=await fnc({acao:'cobranca',id:c.id});if(r.pay_url)showLink(r.pay_url,c);else toast('Nenhuma mensalidade em aberto agora.')}catch(err){toast(err.message)}b.disabled=false}
+  else prompt2('Cobrança automática — '+(c.nome||c.login),'CPF do cliente (só números)','text','',async v=>{const r=await fnc({acao:'cobranca',id:c.id,cpf:v});if(r.pay_url)showLink(r.pay_url,c);loadClientes()});
+ }
+});
+$('cliForm').addEventListener('submit',async e=>{
+ e.preventDefault();const b=$('cBtn');b.disabled=true;b.textContent='Criando…';
+ try{const r=await fnc({acao:'criar',nome:$('cNome').value,login:$('cLogin').value,senha:$('cSenha').value,telefone:$('cTel').value,cpf:$('cCpf').value,liberar_dias:$('cPago').checked?30:0});
+  const c={nome:$('cNome').value,login:r.login,telefone:$('cTel').value};
+  ['cNome','cLogin','cSenha','cTel','cCpf'].forEach(i=>$(i).value='');$('cPago').checked=false;
+  toast(`Cliente criado ✓ Login: ${r.login}`);if(r.pay_url)showLink(r.pay_url,c);else if(r.aviso)setTimeout(()=>toast(r.aviso),2700);
+  await loadClientes();
+ }catch(err){toast(err.message)}
+ b.disabled=false;b.textContent='+ Criar cliente';
+});
+
+gate();
 }
 </script>
 </body>
