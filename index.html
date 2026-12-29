@@ -1089,7 +1089,7 @@ function cliStatus(c,hj){
 }
 async function loadClientes(){
  try{const r=await fnc({acao:'listar'});CLI=r.clientes||[];
-  $('cliInfo').textContent=r.asaas?`Cobrança automática ligada (Asaas) · R$ ${fmt(r.preco)}/mês. Informe o CPF do cliente para gerar a cobrança.`:'Cobrança automática ainda não ligada: por enquanto, libere os dias manualmente com "+30 dias" quando o cliente pagar.';
+  $('cliInfo').textContent=r.asaas?`Cobrança automática ligada (Asaas) · R$ ${Number(r.preco).toLocaleString('pt-BR',{minimumFractionDigits:2})}/mês. Informe o CPF do cliente para gerar a cobrança.`:'Cobrança automática ainda não ligada: por enquanto, libere os dias manualmente com "+30 dias" quando o cliente pagar.';
   const list=CLI.filter(c=>!c.is_admin);
   $('cliList').innerHTML=list.length?list.map(c=>{const[cl,tag,info]=cliStatus(c,r.hoje);
    return `<article class="ck ${cl==='ok'?'':cl}" data-cid="${esc(c.id)}"><div class="ck-h"><h3>${esc(c.nome||c.login)}</h3><span class="tag ${cl==='ok'?'ok':''}">${tag}</span></div>
