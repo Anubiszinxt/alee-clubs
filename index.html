@@ -1096,7 +1096,7 @@ async function loadClientes(){
   $('cliList').innerHTML=list.length?list.map(c=>{const[cl,tag,info]=cliStatus(c,r.hoje);
    return `<article class="ck ${cl==='ok'?'':cl}" data-cid="${esc(c.id)}"><div class="ck-h"><h3>${esc(c.nome||c.login)}</h3><span class="tag ${cl==='ok'?'ok':''}">${tag}</span></div>
    <p>Login: <b>${esc(c.login)}</b>${c.telefone?' · '+esc(c.telefone):''}<br>${info}${c.asaas_sub?' · cobrança automática':''} · ${c.forma==='CREDIT_CARD'?'Cartão':'Pix'}</p>
-   <div class="row"><button type="button" class="gold" data-ca="lib">+30 dias</button><button type="button" class="ghost" data-ca="link">Link de pagamento</button>
+   <div class="row"><button type="button" class="gold" data-ca="lib">+30 dias</button><button type="button" class="gold" data-ca="acesso">Enviar acesso</button><button type="button" class="ghost" data-ca="link">Link de pagamento</button>
    <button type="button" class="ghost" data-ca="senha">Trocar senha</button><button type="button" class="ghost" data-ca="login">Trocar login</button>
    <button type="button" class="ghost" data-ca="forma">Mudar p/ ${c.forma==='CREDIT_CARD'?'Pix':'Cartão'}</button><button type="button" class="ghost" data-ca="blq">${c.bloqueado?'Desbloquear':'Bloquear'}</button><button type="button" class="del" data-ca="del">Apagar</button></div></article>`}).join(''):'<div class="empty">Nenhum cliente ainda. Crie o primeiro acima.</div>';
  }catch(e){$('cliList').innerHTML=`<div class="empty">${esc(e.message)}</div>`;if(e.auth)logout()}
@@ -1107,12 +1107,40 @@ function prompt2(title,label,type,val,cb){
  $('prYes').onclick=async()=>{const b=$('prYes');b.disabled=true;try{await cb(i.value);$('prModal').classList.remove('on')}catch(e){$('prErr').textContent=e.message}b.disabled=false};
 }
 $('prNo').onclick=()=>$('prModal').classList.remove('on');
-function showLink(url,c){
- $('lkUrl').textContent=url;$('lkTitle').textContent='Link de pagamento — '+(c.nome||c.login);
- const tel=String(c.telefone||'').replace(/\D/g,''),msg=`Olá! Segue o link da mensalidade do Alee Clubs (${PRECO_TXT}): ${url}\nSeu login: ${c.login}`;
- $('lkWa').href=`https://wa.me/${tel?(tel.length<=11?'55'+tel:tel):''}?text=${encodeURIComponent(msg)}`;
+const APP_URL='https://anubiszinxt.github.io/alee-clubs/';
+const waHref=(c,msg)=>{const tel=String(c.telefone||'').replace(/\D/g,'');return `https://wa.me/${tel?(tel.length<=11?'55'+tel:tel):''}?text=${encodeURIComponent(msg)}`};
+function showMsg(title,shown,copy,msg,c,copyLbl){
+ $('lkTitle').textContent=title;$('lkUrl').textContent=shown;$('lkUrl').style.whiteSpace='pre-wrap';
+ $('lkWa').href=waHref(c,msg);$('lkCopy').textContent=copyLbl||'Copiar';
  $('lkModal').classList.add('on');
- $('lkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copiado ✓')}catch(e){toast('Não deu pra copiar')}};
+ $('lkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(copy);toast('Copiado ✓')}catch(e){toast('Não deu pra copiar')}};
+}
+function showLink(url,c){
+ showMsg('Link de pagamento — '+(c.nome||c.login),url,url,`Olá! Segue o link da mensalidade do Alee Clubs (${PRECO_TXT}): ${url}\nSeu login: ${c.login}`,c,'Copiar link');
+}
+function acessoMsg(c,senha,payUrl,liberado){
+ return `Olá${c.nome?' '+c.nome:''}! Seu acesso ao *Alee Clubs* está pronto 🃏
+
+*1. Abra o app:*
+${APP_URL}
+
+*2. Entre com:*
+Login: ${c.login}
+Senha: ${senha}
+
+*3. Instale no celular (fica com ícone de app):*
+• Android: no Chrome, toque nos 3 pontinhos ⋮ e em *Instalar app* ou *Adicionar à tela inicial*
+• iPhone: no Safari, toque em compartilhar ⬆️ e em *Adicionar à Tela de Início*
+
+`+(liberado?`Seu acesso já está liberado. A mensalidade é de ${PRECO_TXT}.`:payUrl?`*4. Pague a mensalidade (${PRECO_TXT}):*\n${payUrl}\nAssim que o pagamento cair, o app libera na hora.`:`A mensalidade é de ${PRECO_TXT}. Assim que o pagamento for confirmado, o app libera.`)+`
+
+Qualquer dúvida, é só me chamar!`;
+}
+async function enviarAcesso(c,senha,payUrl){
+ const liberado=!!(c.pago_ate&&dDiff(c.pago_ate,today())>=0);
+ if(!liberado&&!payUrl&&(c.asaas_sub||c.cpf)){try{payUrl=(await fnc({acao:'cobranca',id:c.id})).pay_url}catch(e){}}
+ const msg=acessoMsg(c,senha,payUrl,liberado);
+ showMsg('Enviar acesso — '+(c.nome||c.login),msg,msg,msg,c,'Copiar mensagem');
 }
 $('lkClose').onclick=()=>$('lkModal').classList.remove('on');
 $('cliList').addEventListener('click',async e=>{
@@ -1124,6 +1152,7 @@ $('cliList').addEventListener('click',async e=>{
  if(a==='blq')ask(c.bloqueado?`Desbloquear ${c.nome||c.login}?`:`Bloquear ${c.nome||c.login}? Ele perde o acesso na hora.`,()=>run({acao:'bloquear',bloqueado:!c.bloqueado},c.bloqueado?'Desbloqueado ✓':'Bloqueado ✓'));
  if(a==='forma'){const nf=c.forma==='CREDIT_CARD'?'PIX':'CREDIT_CARD',nm=nf==='PIX'?'Pix':'Cartão de crédito';ask(`Mudar a mensalidade de ${c.nome||c.login} para ${nm}? A cobrança em aberto é trocada por uma nova em ${nm}.`,async()=>{const r=await run({acao:'forma',forma:nf},'Forma alterada para '+nm+' ✓');if(r?.pay_url)showLink(r.pay_url,c)})}
  if(a==='del')ask(`Apagar ${c.nome||c.login}? A conta, os dados dele e a assinatura serão apagados. Não dá pra desfazer.`,()=>run({acao:'apagar'},'Cliente apagado'));
+ if(a==='acesso')prompt2('Enviar acesso — '+(c.nome||c.login),'Senha do cliente (a que você criou). Esqueceu? Use "Trocar senha" antes.','text','',async v=>{if(String(v).length<6)throw new Error('Digite a senha (mín. 6 caracteres).');await enviarAcesso(c,v)});
  if(a==='link'){
   if(c.asaas_sub||c.cpf){b.disabled=true;try{const r=await fnc({acao:'cobranca',id:c.id});if(r.pay_url)showLink(r.pay_url,c);else toast('Nenhuma mensalidade em aberto agora.')}catch(err){toast(err.message)}b.disabled=false}
   else prompt2('Cobrança automática — '+(c.nome||c.login),'CPF do cliente (só números)','text','',async v=>{const r=await fnc({acao:'cobranca',id:c.id,cpf:v});if(r.pay_url)showLink(r.pay_url,c);loadClientes()});
@@ -1132,9 +1161,10 @@ $('cliList').addEventListener('click',async e=>{
 $('cliForm').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('cBtn');b.disabled=true;b.textContent='Criando…';
  try{const r=await fnc({acao:'criar',nome:$('cNome').value,login:$('cLogin').value,senha:$('cSenha').value,telefone:$('cTel').value,cpf:$('cCpf').value,forma:$('cForma').value,liberar_dias:$('cPago').checked?30:0});
-  const c={nome:$('cNome').value,login:r.login,telefone:$('cTel').value};
+  const senha=$('cSenha').value,pago=$('cPago').checked;
+  const c={nome:$('cNome').value,login:r.login,telefone:$('cTel').value,pago_ate:pago?isoAdd(today(),30):null};
   ['cNome','cLogin','cSenha','cTel','cCpf'].forEach(i=>$(i).value='');$('cPago').checked=false;
-  toast(`Cliente criado ✓ Login: ${r.login}`);if(r.pay_url)showLink(r.pay_url,c);else if(r.aviso)setTimeout(()=>toast(r.aviso),2700);
+  toast(`Cliente criado ✓ Login: ${r.login}`);showMsg('Enviar acesso — '+(c.nome||c.login),acessoMsg(c,senha,r.pay_url,pago),acessoMsg(c,senha,r.pay_url,pago),acessoMsg(c,senha,r.pay_url,pago),c,'Copiar mensagem');if(r.aviso&&!pago)setTimeout(()=>toast(r.aviso),2700);
   await loadClientes();
  }catch(err){toast(err.message)}
  b.disabled=false;b.textContent='+ Criar cliente';
