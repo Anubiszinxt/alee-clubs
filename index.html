@@ -341,6 +341,7 @@ h1 b{color:var(--gold);font-weight:700}
 .ck.bad .tag{color:var(--loss)}.ck.warn .tag{color:#b8860b}.ck .tag.ok{color:var(--win)}
 .ck p{margin:4px 0 8px;font-size:14px;color:var(--mute)}
 .ck .row{display:flex;flex-wrap:wrap;gap:6px}.ck .row button{flex:1 1 120px;min-height:40px;font-size:14px}
+.cli-add select{font-size:16px;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
 .cinfo{font-size:14px;color:var(--mute);margin:-4px 0 12px}
 </style>
 <div class="tab" id="t-cli" hidden>
@@ -352,6 +353,7 @@ h1 b{color:var(--gold);font-weight:700}
   <label>Senha<input id="cSenha" required minlength="6" placeholder="mín. 6 caracteres" autocomplete="new-password"></label>
   <label>WhatsApp<input id="cTel" inputmode="tel" placeholder="(11) 99999-9999"></label>
   <label>CPF (cobrança automática)<input id="cCpf" inputmode="numeric" placeholder="só números"></label>
+  <label class="full">Forma de pagamento da mensalidade<select id="cForma"><option value="PIX">Pix</option><option value="CREDIT_CARD">Cartão de crédito (cobra sozinho todo mês)</option></select></label>
   <label class="chk full"><input type="checkbox" id="cPago"> Já pagou o primeiro mês (libera 30 dias agora)</label>
   <button class="gold full" type="submit" id="cBtn">+ Criar cliente</button>
  </form>
@@ -1093,10 +1095,10 @@ async function loadClientes(){
   const list=CLI.filter(c=>!c.is_admin);
   $('cliList').innerHTML=list.length?list.map(c=>{const[cl,tag,info]=cliStatus(c,r.hoje);
    return `<article class="ck ${cl==='ok'?'':cl}" data-cid="${esc(c.id)}"><div class="ck-h"><h3>${esc(c.nome||c.login)}</h3><span class="tag ${cl==='ok'?'ok':''}">${tag}</span></div>
-   <p>Login: <b>${esc(c.login)}</b>${c.telefone?' · '+esc(c.telefone):''}<br>${info}${c.asaas_sub?' · cobrança automática':''}</p>
+   <p>Login: <b>${esc(c.login)}</b>${c.telefone?' · '+esc(c.telefone):''}<br>${info}${c.asaas_sub?' · cobrança automática':''} · ${c.forma==='CREDIT_CARD'?'Cartão':'Pix'}</p>
    <div class="row"><button type="button" class="gold" data-ca="lib">+30 dias</button><button type="button" class="ghost" data-ca="link">Link de pagamento</button>
    <button type="button" class="ghost" data-ca="senha">Trocar senha</button><button type="button" class="ghost" data-ca="login">Trocar login</button>
-   <button type="button" class="ghost" data-ca="blq">${c.bloqueado?'Desbloquear':'Bloquear'}</button><button type="button" class="del" data-ca="del">Apagar</button></div></article>`}).join(''):'<div class="empty">Nenhum cliente ainda. Crie o primeiro acima.</div>';
+   <button type="button" class="ghost" data-ca="forma">Mudar p/ ${c.forma==='CREDIT_CARD'?'Pix':'Cartão'}</button><button type="button" class="ghost" data-ca="blq">${c.bloqueado?'Desbloquear':'Bloquear'}</button><button type="button" class="del" data-ca="del">Apagar</button></div></article>`}).join(''):'<div class="empty">Nenhum cliente ainda. Crie o primeiro acima.</div>';
  }catch(e){$('cliList').innerHTML=`<div class="empty">${esc(e.message)}</div>`;if(e.auth)logout()}
 }
 function prompt2(title,label,type,val,cb){
@@ -1120,6 +1122,7 @@ $('cliList').addEventListener('click',async e=>{
  if(a==='senha')prompt2('Nova senha — '+(c.nome||c.login),'Nova senha (mín. 6)','text','',async v=>{await fnc({acao:'senha',id:c.id,senha:v});toast('Senha trocada ✓')});
  if(a==='login')prompt2('Novo login — '+(c.nome||c.login),'Novo login (sem espaço)','text',c.login,async v=>{await fnc({acao:'login',id:c.id,login:v});toast('Login trocado ✓');loadClientes()});
  if(a==='blq')ask(c.bloqueado?`Desbloquear ${c.nome||c.login}?`:`Bloquear ${c.nome||c.login}? Ele perde o acesso na hora.`,()=>run({acao:'bloquear',bloqueado:!c.bloqueado},c.bloqueado?'Desbloqueado ✓':'Bloqueado ✓'));
+ if(a==='forma'){const nf=c.forma==='CREDIT_CARD'?'PIX':'CREDIT_CARD',nm=nf==='PIX'?'Pix':'Cartão de crédito';ask(`Mudar a mensalidade de ${c.nome||c.login} para ${nm}? A cobrança em aberto é trocada por uma nova em ${nm}.`,async()=>{const r=await run({acao:'forma',forma:nf},'Forma alterada para '+nm+' ✓');if(r?.pay_url)showLink(r.pay_url,c)})}
  if(a==='del')ask(`Apagar ${c.nome||c.login}? A conta, os dados dele e a assinatura serão apagados. Não dá pra desfazer.`,()=>run({acao:'apagar'},'Cliente apagado'));
  if(a==='link'){
   if(c.asaas_sub||c.cpf){b.disabled=true;try{const r=await fnc({acao:'cobranca',id:c.id});if(r.pay_url)showLink(r.pay_url,c);else toast('Nenhuma mensalidade em aberto agora.')}catch(err){toast(err.message)}b.disabled=false}
@@ -1128,7 +1131,7 @@ $('cliList').addEventListener('click',async e=>{
 });
 $('cliForm').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('cBtn');b.disabled=true;b.textContent='Criando…';
- try{const r=await fnc({acao:'criar',nome:$('cNome').value,login:$('cLogin').value,senha:$('cSenha').value,telefone:$('cTel').value,cpf:$('cCpf').value,liberar_dias:$('cPago').checked?30:0});
+ try{const r=await fnc({acao:'criar',nome:$('cNome').value,login:$('cLogin').value,senha:$('cSenha').value,telefone:$('cTel').value,cpf:$('cCpf').value,forma:$('cForma').value,liberar_dias:$('cPago').checked?30:0});
   const c={nome:$('cNome').value,login:r.login,telefone:$('cTel').value};
   ['cNome','cLogin','cSenha','cTel','cCpf'].forEach(i=>$(i).value='');$('cPago').checked=false;
   toast(`Cliente criado ✓ Login: ${r.login}`);if(r.pay_url)showLink(r.pay_url,c);else if(r.aviso)setTimeout(()=>toast(r.aviso),2700);

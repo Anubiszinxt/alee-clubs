@@ -47,18 +47,24 @@ async function linkAberto(sub: string | null) {
   return list[0]?.invoiceUrl || null;
 }
 
-async function criarCobranca(id: string, nome: string, cpf: string, telefone: string) {
+const formaOk = (f: unknown) => (f === "CREDIT_CARD" ? "CREDIT_CARD" : "PIX");
+
+async function criarCobranca(id: string, nome: string, cpf: string, telefone: string, forma: string, customerId?: string | null) {
   const ligado = !!Deno.env.get("ASAAS_API_KEY");
-  if (!ligado || !cpf) return { pay_url: null, aviso: !ligado ? "Asaas ainda não ligado: cobrança não criada." : "Sem CPF: cobrança no Asaas não criada." };
-  const cus = await asaas("/customers", "POST", {
-    name: nome, cpfCnpj: cpf.replace(/\D/g, ""), mobilePhone: telefone?.replace(/\D/g, "") || undefined, externalReference: id,
-  });
+  if (!ligado || (!cpf && !customerId)) return { pay_url: null, aviso: !ligado ? "Asaas ainda não ligado: cobrança não criada." : "Sem CPF: cobrança no Asaas não criada." };
+  let cus = customerId;
+  if (!cus) {
+    const c = await asaas("/customers", "POST", {
+      name: nome, cpfCnpj: cpf.replace(/\D/g, ""), mobilePhone: telefone?.replace(/\D/g, "") || undefined, externalReference: id,
+    });
+    cus = c.id;
+  }
   const sub = await asaas("/subscriptions", "POST", {
-    customer: cus.id, billingType: "UNDEFINED", value: PRECO, nextDueDate: hoje(), cycle: "MONTHLY",
+    customer: cus, billingType: formaOk(forma), value: PRECO, nextDueDate: hoje(), cycle: "MONTHLY",
     description: "Alee Clubs - assinatura mensal", externalReference: id,
   });
   const pay_url = await linkAberto(sub.id);
-  await db.from("clientes").update({ asaas_customer: cus.id, asaas_sub: sub.id, pay_url }).eq("id", id);
+  await db.from("clientes").update({ asaas_customer: cus, asaas_sub: sub.id, pay_url, forma: formaOk(forma) }).eq("id", id);
   return { pay_url, aviso: null };
 }
 
@@ -108,7 +114,7 @@ Deno.serve(async (req) => {
 
     if (acao === "listar") {
       const { data, error } = await db.from("clientes")
-        .select("id,login,nome,telefone,cpf,pago_ate,bloqueado,is_admin,asaas_sub,pay_url,criado_em")
+        .select("id,login,nome,telefone,cpf,pago_ate,bloqueado,is_admin,asaas_sub,pay_url,forma,criado_em")
         .order("criado_em", { ascending: false });
       if (error) return fail(error.message);
       return json({ clientes: data, hoje: hoje(), asaas: !!Deno.env.get("ASAAS_API_KEY"), preco: PRECO });
@@ -124,11 +130,11 @@ Deno.serve(async (req) => {
       const id = data.user.id;
       const pago_ate = b.liberar_dias ? addDias(hoje(), Number(b.liberar_dias)) : null;
       const { error: e2 } = await db.from("clientes").insert({
-        id, login, nome, telefone: b.telefone || null, cpf: b.cpf ? String(b.cpf).replace(/\D/g, "") : null, pago_ate,
+        id, login, nome, telefone: b.telefone || null, cpf: b.cpf ? String(b.cpf).replace(/\D/g, "") : null, pago_ate, forma: formaOk(b.forma),
       });
       if (e2) { await db.auth.admin.deleteUser(id); return fail(e2.message); }
       let cob = { pay_url: null as string | null, aviso: null as string | null };
-      try { cob = await criarCobranca(id, nome, b.cpf || "", b.telefone || ""); } catch (e) { cob.aviso = String((e as Error).message); }
+      try { cob = await criarCobranca(id, nome, b.cpf || "", b.telefone || "", formaOk(b.forma)); } catch (e) { cob.aviso = String((e as Error).message); }
       return json({ ok: true, login, ...cob });
     }
 
@@ -165,13 +171,22 @@ Deno.serve(async (req) => {
     if (acao === "cobranca") {
       if (!alvo.asaas_sub) {
         if (!alvo.cpf && b.cpf) await db.from("clientes").update({ cpf: String(b.cpf).replace(/\D/g, "") }).eq("id", alvoId);
-        const r = await criarCobranca(alvoId, alvo.nome || alvo.login, b.cpf || alvo.cpf || "", alvo.telefone || "");
+        const r = await criarCobranca(alvoId, alvo.nome || alvo.login, b.cpf || alvo.cpf || "", alvo.telefone || "", alvo.forma, alvo.asaas_customer);
         if (r.aviso) return fail(r.aviso);
         return json({ ok: true, pay_url: r.pay_url });
       }
       const url = await linkAberto(alvo.asaas_sub);
       await db.from("clientes").update({ pay_url: url }).eq("id", alvoId);
       return json({ ok: true, pay_url: url });
+    }
+    if (acao === "forma") {
+      const forma = formaOk(b.forma);
+      if (alvo.asaas_sub) { try { await asaas(`/subscriptions/${alvo.asaas_sub}`, "DELETE"); } catch (_) { /* segue */ } }
+      await db.from("clientes").update({ forma, asaas_sub: null, pay_url: null }).eq("id", alvoId);
+      if (!alvo.cpf && !alvo.asaas_customer) return json({ ok: true, forma, pay_url: null });
+      const r = await criarCobranca(alvoId, alvo.nome || alvo.login, alvo.cpf || "", alvo.telefone || "", forma, alvo.asaas_customer);
+      if (r.aviso) return fail(r.aviso);
+      return json({ ok: true, forma, pay_url: r.pay_url });
     }
     if (acao === "apagar") {
       if (alvo.is_admin) return fail("Não dá pra apagar a conta de dono.");
